@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { trackEvent } from '../utils/analytics';
 
+const CONTACT_MAILTO =
+  'mailto:ayazashy@gmail.com?subject=' +
+  encodeURIComponent('ملاحظات حول منصة سلم ١٠٧ — أخلاقيات المهنة');
+
 interface FooterProps {
   onStartPractice: () => void;
 }
@@ -102,6 +106,29 @@ export const Footer: React.FC<FooterProps> = ({ onStartPractice }) => {
             </svg>
             <span>{copied ? 'تم نسخ الرابط' : 'مشاركة المنصة'}</span>
           </button>
+          <a
+            href={CONTACT_MAILTO}
+            className="site-footer-contact"
+            title="ayazashy@gmail.com"
+            aria-label="للتواصل والملاحظات عبر البريد ayazashy@gmail.com"
+            onClick={() => trackEvent('footer_contact_clicked')}
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <span>للتواصل والملاحظات</span>
+          </a>
         </div>
 
         <div className="site-footer-links">
