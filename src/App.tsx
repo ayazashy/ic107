@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Footer } from './components/Footer';
 import { AppView, Header } from './components/Header';
 import { OnboardingModal } from './components/OnboardingModal';
 import { ALL_QUESTIONS } from './data/questions';
@@ -214,6 +215,8 @@ export const App: React.FC = () => {
           )}
         </div>
       </main>
+
+      <Footer onStartPractice={() => handleOpenPractice({ chapterId: 'goal', status: 'all' })} />
     </div>
   );
 };

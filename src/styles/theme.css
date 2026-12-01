@@ -1149,6 +1149,103 @@ button {
   border-color: var(--primary);
 }
 
+/* Site Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  padding: 18px 0;
+  font-size: 0.88rem;
+}
+
+.site-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.site-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.site-footer-orb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--primary-hover), var(--primary));
+  box-shadow: 0 0 0 4px var(--primary-soft);
+  flex-shrink: 0;
+}
+
+.site-footer-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.site-footer-domain {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.site-footer-domain:hover {
+  text-decoration: underline;
+  background: var(--primary-soft);
+}
+
+.site-footer-coffee {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 114, 46, 0.28);
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.84rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.site-footer-coffee:hover {
+  border-color: var(--accent);
+}
+
+.site-footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.site-footer-link {
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  color: var(--primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.site-footer-link:hover {
+  text-decoration: underline;
+}
+
+.site-footer-copy {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
 @media (max-width: 860px) {
   .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1169,7 +1266,15 @@ button {
     min-height: 54px;
   }
   .main-content {
+    padding: 18px 0 24px;
+  }
+  .site-footer {
     padding: 18px 0 calc(84px + env(safe-area-inset-bottom));
+  }
+  .site-footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
   .mobile-bottom-nav {
     position: fixed;
