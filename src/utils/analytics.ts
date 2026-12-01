@@ -13,3 +13,4 @@ export function trackEvent(event: string, params?: Record<string, unknown>): voi
     ...(params ?? {}),
   });
 }
+

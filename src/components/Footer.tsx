@@ -1,10 +1,64 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { trackEvent } from '../utils/analytics';
 
 interface FooterProps {
   onStartPractice: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onStartPractice }) => {
+  const [copied, setCopied] = useState(false);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const markCopied = () => {
+    setCopied(true);
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    resetTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      resetTimerRef.current = null;
+    }, 2500);
+  };
+
+  const handleShare = async () => {
+    const url = window.location.origin + window.location.pathname;
+    const shareData = {
+      title: 'أخلاقيات المهنة — سلم ١٠٧',
+      text: 'منصة دراسة وتدريب مقالي واختيار من متعدد لمقرر أخلاقيات المهنة (سلم ١٠٧)',
+      url,
+    };
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        trackEvent('platform_shared', { method: 'web_share' });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        markCopied();
+        trackEvent('platform_shared', { method: 'clipboard' });
+      } catch {
+        // Ignore clipboard permission errors silently
+      }
+    }
+  };
+
   return (
     <footer className="site-footer">
       <div className="container site-footer-inner">
@@ -24,11 +78,10 @@ export const Footer: React.FC<FooterProps> = ({ onStartPractice }) => {
           >
             yazan01.sa
           </a>
-          <a
-            href="https://kahwini.com/yazan01"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="site-footer-coffee"
+          <button
+            type="button"
+            className="site-footer-share"
+            onClick={handleShare}
           >
             <svg
               width="15"
@@ -41,13 +94,14 @@ export const Footer: React.FC<FooterProps> = ({ onStartPractice }) => {
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <path d="M10 2v2" />
-              <path d="M14 2v2" />
-              <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
-              <path d="M6 2v2" />
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
             </svg>
-            <span>ادعمني بقهوة</span>
-          </a>
+            <span>{copied ? 'تم نسخ الرابط' : 'مشاركة المنصة'}</span>
+          </button>
         </div>
 
         <div className="site-footer-links">

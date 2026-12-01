@@ -1203,23 +1203,25 @@ button {
   background: var(--primary-soft);
 }
 
-.site-footer-coffee {
+.site-footer-share {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
+  min-height: 34px;
+  padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(154, 114, 46, 0.28);
-  background: var(--accent-soft);
-  color: var(--accent);
-  text-decoration: none;
+  border: 1px solid rgba(22, 91, 76, 0.25);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: inherit;
   font-weight: 600;
   font-size: 0.84rem;
+  cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.site-footer-coffee:hover {
-  border-color: var(--accent);
+.site-footer-share:hover {
+  border-color: var(--primary);
 }
 
 .site-footer-links {
