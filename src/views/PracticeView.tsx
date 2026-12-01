@@ -7,8 +7,9 @@ import {
   IMPORTANCE_LABELS,
 } from '../data/questions';
 import { evaluateAnswer } from '../engine/grader';
-import { QuestionProgress } from '../store/profileStore';
-import { EssayQuestion, EvaluationResult, QuestionCategory } from '../types/ic107';
+import { QuestionAnswerMode, QuestionProgress } from '../store/profileStore';
+import { CompleteQuestion, EvaluationResult, QuestionCategory } from '../types/ic107';
+import { trackEvent } from '../utils/analytics';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -21,7 +22,7 @@ import {
 } from '../components/Icons';
 
 export interface PracticeFilters {
-  chapterId: number | 'all';
+  chapterId: number | 'all' | 'goal';
   category: QuestionCategory | 'all';
   status: 'all' | 'unanswered' | 'weak' | 'bookmarked';
   focusQuestionId?: string;
@@ -29,10 +30,18 @@ export interface PracticeFilters {
 
 interface PracticeViewProps {
   filters: PracticeFilters;
+  examGoalChapters: number[];
+  examGoalTitle: string;
   onChangeFilters: (next: PracticeFilters) => void;
   questionProgress: Record<string, QuestionProgress>;
   weakQuestionIds: string[];
-  onRecordAttempt: (questionId: string, chapterId: number, score: number, answer: string) => void;
+  onRecordAttempt: (
+    questionId: string,
+    chapterId: number,
+    score: number,
+    answer: string,
+    mode: QuestionAnswerMode
+  ) => void;
   onToggleBookmark: (questionId: string) => void;
   onMarkSelfVerified: (questionId: string) => void;
 }
@@ -40,23 +49,52 @@ interface PracticeViewProps {
 type PracticeMode = 'guided' | 'exam';
 
 interface ExamSessionState {
-  questions: EssayQuestion[];
+  questions: CompleteQuestion[];
   currentIndex: number;
   answers: Record<string, string>;
-  results: Record<string, EvaluationResult>;
+  results: Record<string, { score: number; mode: QuestionAnswerMode; evalRes?: EvaluationResult; selectedMcq?: number }>;
   finished: boolean;
 }
 
-function pickExamQuestions(chapterId: number | 'all', count = 10): EssayQuestion[] {
-  const pool =
-    chapterId === 'all' ? [...ALL_QUESTIONS] : ALL_QUESTIONS.filter((q) => q.chapterId === chapterId);
-  const coreFirst = pool.sort((a, b) => {
+const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'] as const;
+
+function shuffleMcqOptions(question: CompleteQuestion, seed: number): {
+  items: { text: string; isCorrect: boolean }[];
+} {
+  const indexed = question.mcq.options.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.mcq.correctIndex,
+  }));
+  let h = seed;
+  for (let i = 0; i < question.id.length; i++) {
+    h = (h * 31 + question.id.charCodeAt(i)) % 100000;
+  }
+  const out = [...indexed];
+  for (let i = out.length - 1; i > 0; i--) {
+    h = (h * 1103515245 + 12345) & 0x7fffffff;
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return { items: out };
+}
+
+function pickExamQuestions(
+  scope: number | 'all' | 'goal',
+  goalChapters: number[],
+  count = 10
+): CompleteQuestion[] {
+  const goalSet = new Set(goalChapters);
+  const pool = ALL_QUESTIONS.filter((q) => {
+    if (scope === 'all') return true;
+    if (scope === 'goal') return goalSet.has(q.chapterId);
+    return q.chapterId === scope;
+  });
+  const sorted = [...pool].sort((a, b) => {
     if (a.importance === 'core' && b.importance !== 'core') return -1;
     if (b.importance === 'core' && a.importance !== 'core') return 1;
     return 0;
   });
-  // Deterministic stratified shuffle using current timestamp seed
-  const shuffled = [...coreFirst];
+  const shuffled = [...sorted];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -66,6 +104,8 @@ function pickExamQuestions(chapterId: number | 'all', count = 10): EssayQuestion
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
   filters,
+  examGoalChapters,
+  examGoalTitle,
   onChangeFilters,
   questionProgress,
   weakQuestionIds,
@@ -74,16 +114,25 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onMarkSelfVerified,
 }) => {
   const [mode, setMode] = useState<PracticeMode>('guided');
+  const [answerMode, setAnswerMode] = useState<QuestionAnswerMode>('essay');
+  const [sessionQueue, setSessionQueue] = useState<string[]>([]);
+  const [retryInjectedAt, setRetryInjectedAt] = useState<Record<number, boolean>>({});
+  const [retryScheduledNotice, setRetryScheduledNotice] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answerText, setAnswerText] = useState('');
+  const [selectedMcqIdx, setSelectedMcqIdx] = useState<number | null>(null);
+  const [mcqSubmitted, setMcqSubmitted] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
   const [examSession, setExamSession] = useState<ExamSessionState | null>(null);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const filteredQuestions = useMemo(() => {
     const weakSet = new Set(weakQuestionIds);
+    const goalSet = new Set(examGoalChapters);
     return ALL_QUESTIONS.filter((q) => {
-      if (filters.chapterId !== 'all' && q.chapterId !== filters.chapterId) return false;
+      if (filters.chapterId === 'goal' && !goalSet.has(q.chapterId)) return false;
+      if (typeof filters.chapterId === 'number' && q.chapterId !== filters.chapterId) return false;
       if (filters.category !== 'all' && q.category !== filters.category) return false;
       const prog = questionProgress[q.id];
       if (filters.status === 'unanswered' && (prog?.attempts ?? 0) > 0) return false;
@@ -91,33 +140,93 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       if (filters.status === 'bookmarked' && !prog?.bookmarked) return false;
       return true;
     });
-  }, [filters, questionProgress, weakQuestionIds]);
+  }, [filters, examGoalChapters, questionProgress, weakQuestionIds]);
 
+  const filterSignature = `${filters.chapterId}|${filters.category}|${filters.status}|${filters.focusQuestionId ?? ''}`;
+
+  // Rebuild guided session queue when filters change
   useEffect(() => {
-    if (filters.focusQuestionId) {
-      const idx = filteredQuestions.findIndex((q) => q.id === filters.focusQuestionId);
-      if (idx >= 0) {
-        setCurrentIdx(idx);
-        setEvaluation(null);
-        setAnswerText('');
-        setShowHint(false);
-        return;
-      }
-    }
-    setCurrentIdx(0);
-    setEvaluation(null);
-    setAnswerText('');
-    setShowHint(false);
-  }, [filters.chapterId, filters.category, filters.status, filters.focusQuestionId, filteredQuestions.length]);
+    const ids = filteredQuestions.map((q) => q.id);
+    setSessionQueue(ids);
+    setRetryInjectedAt({});
+    setRetryScheduledNotice(false);
 
-  const activeQuestion =
-    mode === 'exam' && examSession
-      ? examSession.questions[examSession.currentIndex]
-      : filteredQuestions[currentIdx];
+    if (filters.focusQuestionId) {
+      const idx = ids.indexOf(filters.focusQuestionId);
+      setCurrentIdx(idx >= 0 ? idx : 0);
+    } else {
+      setCurrentIdx(0);
+    }
+    setAnswerMode('essay');
+    setAnswerText('');
+    setSelectedMcqIdx(null);
+    setMcqSubmitted(false);
+    setEvaluation(null);
+    setShowHint(false);
+  }, [filterSignature]);
+
+  const activeQuestion: CompleteQuestion | undefined = useMemo(() => {
+    if (mode === 'exam' && examSession) {
+      return examSession.questions[examSession.currentIndex];
+    }
+    const qId = sessionQueue[currentIdx];
+    return ALL_QUESTIONS.find((q) => q.id === qId) ?? filteredQuestions[0];
+  }, [mode, examSession, sessionQueue, currentIdx, filteredQuestions]);
+
+  const activeProg = activeQuestion ? questionProgress[activeQuestion.id] : undefined;
+  const isDynamicRetryTurn =
+    mode === 'guided' &&
+    Boolean(retryInjectedAt[currentIdx] || (activeProg?.needsRetry && filters.status === 'weak'));
+
+  const shuffledMcq = useMemo(() => {
+    if (!activeQuestion) return null;
+    const seed = (activeProg?.attempts ?? 0) + currentIdx;
+    return shuffleMcqOptions(activeQuestion, seed);
+  }, [activeQuestion, activeProg?.attempts, currentIdx]);
+
+  const scheduleDynamicRetry = (qId: string) => {
+    if (mode !== 'guided') return;
+    setRetryScheduledNotice(true);
+    setSessionQueue((prev) => {
+      const insertAt = Math.min(prev.length, currentIdx + 3);
+      // Avoid duplicate retry within the next 3 positions
+      const upcoming = prev.slice(currentIdx + 1, insertAt + 1);
+      if (upcoming.includes(qId)) return prev;
+      const next = [...prev];
+      next.splice(insertAt, 0, qId);
+      setRetryInjectedAt((flags) => {
+        const updated: Record<number, boolean> = {};
+        for (const [k, v] of Object.entries(flags)) {
+          const idxNum = Number(k);
+          updated[idxNum >= insertAt ? idxNum + 1 : idxNum] = v;
+        }
+        updated[insertAt] = true;
+        return updated;
+      });
+      return next;
+    });
+  };
+
+  const handleSwitchAnswerMode = (nextMode: QuestionAnswerMode) => {
+    if (nextMode === answerMode) return;
+    setAnswerMode(nextMode);
+    setEvaluation(null);
+    setSelectedMcqIdx(null);
+    setMcqSubmitted(false);
+    setRetryScheduledNotice(false);
+    if (activeQuestion) {
+      trackEvent('question_mode_switched', {
+        questionId: activeQuestion.id,
+        chapterId: activeQuestion.chapterId,
+        toMode: nextMode,
+      });
+    }
+  };
 
   const handleStartExam = () => {
-    const qs = pickExamQuestions(filters.chapterId, 10);
+    const qs = pickExamQuestions(filters.chapterId, examGoalChapters, 10);
     setMode('exam');
+    setAnswerMode('essay');
     setExamSession({
       questions: qs,
       currentIndex: 0,
@@ -126,21 +235,91 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       finished: false,
     });
     setAnswerText('');
+    setSelectedMcqIdx(null);
+    setMcqSubmitted(false);
     setEvaluation(null);
     setShowHint(false);
+    setRetryScheduledNotice(false);
   };
 
-  const handleEvaluate = () => {
+  const handleEvaluateEssay = () => {
     if (!activeQuestion) return;
     const res = evaluateAnswer(activeQuestion, answerText);
     setEvaluation(res);
-    onRecordAttempt(activeQuestion.id, activeQuestion.chapterId, res.score, answerText);
+    const wasRetry = Boolean(activeProg?.needsRetry || retryInjectedAt[currentIdx]);
+    onRecordAttempt(activeQuestion.id, activeQuestion.chapterId, res.score, answerText, 'essay');
+
+    trackEvent('question_answered', {
+      questionId: activeQuestion.id,
+      chapterId: activeQuestion.chapterId,
+      mode: 'essay',
+      score: res.score,
+    });
+    if (wasRetry && res.score >= 75) {
+      trackEvent('dynamic_retry_passed', {
+        questionId: activeQuestion.id,
+        chapterId: activeQuestion.chapterId,
+        mode: 'essay',
+        score: res.score,
+      });
+    }
+
+    if (res.score < 75 && mode === 'guided') {
+      scheduleDynamicRetry(activeQuestion.id);
+    } else {
+      setRetryScheduledNotice(false);
+    }
 
     if (mode === 'exam' && examSession) {
       setExamSession({
         ...examSession,
         answers: { ...examSession.answers, [activeQuestion.id]: answerText },
-        results: { ...examSession.results, [activeQuestion.id]: res },
+        results: {
+          ...examSession.results,
+          [activeQuestion.id]: { score: res.score, mode: 'essay', evalRes: res },
+        },
+      });
+    }
+  };
+
+  const handleSubmitMcq = () => {
+    if (!activeQuestion || !shuffledMcq || selectedMcqIdx === null) return;
+    const chosen = shuffledMcq.items[selectedMcqIdx];
+    const score = chosen.isCorrect ? 100 : 0;
+    setMcqSubmitted(true);
+    const wasRetry = Boolean(activeProg?.needsRetry || retryInjectedAt[currentIdx]);
+
+    onRecordAttempt(activeQuestion.id, activeQuestion.chapterId, score, chosen.text, 'mcq');
+
+    trackEvent('question_answered', {
+      questionId: activeQuestion.id,
+      chapterId: activeQuestion.chapterId,
+      mode: 'mcq',
+      score,
+    });
+    if (wasRetry && score === 100) {
+      trackEvent('dynamic_retry_passed', {
+        questionId: activeQuestion.id,
+        chapterId: activeQuestion.chapterId,
+        mode: 'mcq',
+        score,
+      });
+    }
+
+    if (!chosen.isCorrect && mode === 'guided') {
+      scheduleDynamicRetry(activeQuestion.id);
+    } else {
+      setRetryScheduledNotice(false);
+    }
+
+    if (mode === 'exam' && examSession) {
+      setExamSession({
+        ...examSession,
+        answers: { ...examSession.answers, [activeQuestion.id]: chosen.text },
+        results: {
+          ...examSession.results,
+          [activeQuestion.id]: { score, mode: 'mcq', selectedMcq: selectedMcqIdx },
+        },
       });
     }
   };
@@ -148,23 +327,40 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const handleGoQuestion = (nextIdx: number) => {
     if (mode === 'exam' && examSession) {
       if (nextIdx >= examSession.questions.length) {
+        const scores = examSession.questions.map((q) => examSession.results[q.id]?.score ?? 0);
+        const avg = scores.length
+          ? Math.round(scores.reduce((acc, s) => acc + s, 0) / scores.length)
+          : 0;
+        trackEvent('exam_completed', {
+          count: examSession.questions.length,
+          averageScore: avg,
+        });
         setExamSession({ ...examSession, finished: true });
         return;
       }
       const nextQ = examSession.questions[nextIdx];
+      const prevRes = examSession.results[nextQ.id];
       setExamSession({ ...examSession, currentIndex: nextIdx });
+      setAnswerMode(prevRes?.mode ?? 'essay');
       setAnswerText(examSession.answers[nextQ.id] ?? '');
-      setEvaluation(examSession.results[nextQ.id] ?? null);
+      setEvaluation(prevRes?.evalRes ?? null);
+      setSelectedMcqIdx(prevRes?.selectedMcq ?? null);
+      setMcqSubmitted(Boolean(prevRes && prevRes.mode === 'mcq'));
       setShowHint(false);
+      setRetryScheduledNotice(false);
       return;
     }
 
-    if (filteredQuestions.length === 0) return;
-    const bounded = (nextIdx + filteredQuestions.length) % filteredQuestions.length;
+    if (sessionQueue.length === 0) return;
+    const bounded = (nextIdx + sessionQueue.length) % sessionQueue.length;
     setCurrentIdx(bounded);
+    setAnswerMode('essay');
     setAnswerText('');
+    setSelectedMcqIdx(null);
+    setMcqSubmitted(false);
     setEvaluation(null);
     setShowHint(false);
+    setRetryScheduledNotice(false);
   };
 
   const liveWordCount = useMemo(() => {
@@ -172,7 +368,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [answerText]);
 
-  const renderEvaluationPanel = (question: EssayQuestion, res: EvaluationResult) => {
+  const renderEssayEvaluation = (question: CompleteQuestion, res: EvaluationResult) => {
     const prog = questionProgress[question.id];
     const badgeClass =
       res.score >= 75 ? 'badge-matched' : res.score >= 50 ? 'badge-partial' : 'badge-missing';
@@ -195,6 +391,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </span>
           )}
         </div>
+
+        {retryScheduledNotice && (
+          <div className="retry-notice">
+            <IconRefresh size={16} />
+            <span>سيُعاد طرح هذا السؤال تلقائياً بعد سؤالين لتثبيت إجابتك.</span>
+          </div>
+        )}
 
         <div>
           <h3 className="block-title" style={{ marginBottom: '10px' }}>
@@ -254,6 +457,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             className="btn btn-sm"
             onClick={() => {
               setEvaluation(null);
+              setRetryScheduledNotice(false);
             }}
           >
             <IconRefresh size={15} />
@@ -264,7 +468,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             <button
               type="button"
               className="btn btn-sm"
-              onClick={() => onMarkSelfVerified(question.id)}
+              onClick={() => {
+                onMarkSelfVerified(question.id);
+                setRetryScheduledNotice(false);
+              }}
             >
               <IconCheck size={15} />
               <span>اعتماد إجابتي بالمعنى</span>
@@ -288,7 +495,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       <div className="card">
         <div className="section-header">
           <div>
-            <h1 className="page-title">نتيجة الاختبار المقالي</h1>
+            <h1 className="page-title">نتيجة الاختبار الشامل</h1>
             <p className="muted-text" style={{ margin: '4px 0 0' }}>
               أجبت على {Object.keys(examSession.results).length} من {examSession.questions.length} أسئلة.
             </p>
@@ -303,12 +510,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
         <div className="weak-list" style={{ marginBottom: '20px' }}>
           {examSession.questions.map((q, idx) => {
-            const sc = examSession.results[q.id]?.score ?? 0;
+            const r = examSession.results[q.id];
+            const sc = r?.score ?? 0;
             return (
               <div key={q.id} className="weak-item">
                 <div>
                   <span className="muted-text" style={{ marginLeft: '8px' }}>
-                    س{idx + 1}:
+                    س{idx + 1} ({r?.mode === 'mcq' ? 'اختيار من متعدد' : 'مقالي'}):
                   </span>
                   <span>{q.prompt}</span>
                 </div>
@@ -322,7 +530,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary" onClick={handleStartExam}>
-            <span>اختبار مقالي جديد</span>
+            <span>اختبار جديد</span>
           </button>
           <button
             type="button"
@@ -343,10 +551,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     <div>
       <div className="section-header">
         <div>
-          <h1 className="page-title">التدريب المقالي</h1>
+          <h1 className="page-title">التدريب والاختبار</h1>
           <p className="muted-text" style={{ margin: '4px 0 0' }}>
             {mode === 'exam' && examSession
-              ? `اختبار مقالي — السؤال ${examSession.currentIndex + 1} من ${examSession.questions.length}`
+              ? `اختبار — السؤال ${examSession.currentIndex + 1} من ${examSession.questions.length}`
               : `${filteredQuestions.length} سؤالاً مطابقاً للتصفية الحالية`}
           </p>
         </div>
@@ -359,6 +567,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               setMode('guided');
               setExamSession(null);
               setEvaluation(null);
+              setMcqSubmitted(false);
             }}
           >
             تدريب موجّه
@@ -368,71 +577,93 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             className={`tab-btn ${mode === 'exam' ? 'active' : ''}`}
             onClick={handleStartExam}
           >
-            اختبار مقالي (١٠ أسئلة)
+            اختبار (١٠ أسئلة)
           </button>
         </div>
       </div>
 
       {mode === 'guided' && (
-        <div className="filters-bar">
-          <select
-            className="select-input"
-            aria-label="تصفية حسب الوحدة"
-            value={filters.chapterId}
-            onChange={(e) => {
-              const val = e.target.value;
-              onChangeFilters({
-                ...filters,
-                focusQuestionId: undefined,
-                chapterId: val === 'all' ? 'all' : Number(val),
-              });
-            }}
-          >
-            <option value="all">جميع الوحدات (١ – ٥)</option>
-            {CHAPTERS.map((ch) => (
-              <option key={ch.id} value={ch.id}>
-                {ch.numberLabel}: {ch.title}
-              </option>
-            ))}
-          </select>
+        <div className="filters-wrapper">
+          <div className="mobile-filter-toggle">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setShowMobileFilters((p) => !p)}
+              aria-expanded={showMobileFilters}
+            >
+              <span>{showMobileFilters ? 'إخفاء التصفية' : 'تصفية الأسئلة'}</span>
+            </button>
+            <span className="muted-text">
+              {filters.chapterId === 'goal'
+                ? examGoalTitle
+                : filters.chapterId === 'all'
+                ? 'كل الوحدات'
+                : `الوحدة ${filters.chapterId}`}
+              {weakQuestionIds.length > 0 ? ` · للإعادة (${weakQuestionIds.length})` : ''}
+            </span>
+          </div>
 
-          <select
-            className="select-input"
-            aria-label="تصفية حسب نوع السؤال"
-            value={filters.category}
-            onChange={(e) =>
-              onChangeFilters({
-                ...filters,
-                focusQuestionId: undefined,
-                category: e.target.value as QuestionCategory | 'all',
-              })
-            }
-          >
-            <option value="all">جميع الأنواع</option>
-            {(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map((cat) => (
-              <option key={cat} value={cat}>
-                {CATEGORY_LABELS[cat]}
-              </option>
-            ))}
-          </select>
+          <div className={`filters-bar ${showMobileFilters ? 'open' : ''}`}>
+            <select
+              className="select-input"
+              aria-label="تصفية حسب الوحدة"
+              value={filters.chapterId}
+              onChange={(e) => {
+                const val = e.target.value;
+                onChangeFilters({
+                  ...filters,
+                  focusQuestionId: undefined,
+                  chapterId: val === 'all' || val === 'goal' ? val : Number(val),
+                });
+              }}
+            >
+              <option value="goal">وحدات اختباري ({examGoalTitle})</option>
+              <option value="all">جميع الوحدات (١ – ١١)</option>
+              {CHAPTERS.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.numberLabel}: {ch.title}
+                </option>
+              ))}
+            </select>
 
-          <select
-            className="select-input"
-            aria-label="تصفية حسب الحالة"
-            value={filters.status}
-            onChange={(e) =>
-              onChangeFilters({
-                ...filters,
-                focusQuestionId: undefined,
-                status: e.target.value as PracticeFilters['status'],
-              })
-            }
-          >
-            <option value="all">كل الأسئلة</option>
-            <option value="unanswered">لم يُجب عنها</option>
-            <option value="weak">نقاط الضعف ({weakQuestionIds.length})</option>
-            <option value="bookmarked">المحفوظة للمراجعة</option>
-          </select>
+            <select
+              className="select-input"
+              aria-label="تصفية حسب نوع السؤال"
+              value={filters.category}
+              onChange={(e) =>
+                onChangeFilters({
+                  ...filters,
+                  focusQuestionId: undefined,
+                  category: e.target.value as QuestionCategory | 'all',
+                })
+              }
+            >
+              <option value="all">جميع الأنواع</option>
+              {(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map((cat) => (
+                <option key={cat} value={cat}>
+                  {CATEGORY_LABELS[cat]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="select-input"
+              aria-label="تصفية حسب الحالة"
+              value={filters.status}
+              onChange={(e) =>
+                onChangeFilters({
+                  ...filters,
+                  focusQuestionId: undefined,
+                  status: e.target.value as PracticeFilters['status'],
+                })
+              }
+            >
+              <option value="all">كل الأسئلة</option>
+              <option value="unanswered">لم يُجب عنها</option>
+              <option value="weak">للإعادة التلقائية ({weakQuestionIds.length})</option>
+              <option value="bookmarked">المحفوظة للمراجعة</option>
+            </select>
+          </div>
         </div>
       )}
 
@@ -452,24 +683,27 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               })
             }
           >
-            عرض جميع الأسئلة
+            عرض جميع الأسئلة (١ – ١١)
           </button>
         </div>
       ) : (
         <article className="card question-card">
           <div className="question-meta-row">
             <div className="question-badges">
-              <span className="badge badge-primary">
-                الوحدة {activeQuestion.chapterId}
-              </span>
+              <span className="badge badge-primary">الوحدة {activeQuestion.chapterId}</span>
               <span className="badge">{CATEGORY_SHORT_LABELS[activeQuestion.category]}</span>
               <span className="badge badge-accent">
                 {IMPORTANCE_LABELS[activeQuestion.importance]}
               </span>
               <span className="badge">{activeQuestion.pageRef}</span>
+              {isDynamicRetryTurn && (
+                <span className="badge badge-partial">
+                  إعادة تلقائية — لم يُتقن في المحاولة الأولى
+                </span>
+              )}
               {mode === 'guided' && (
                 <span className="muted-text">
-                  ({currentIdx + 1} / {filteredQuestions.length})
+                  ({currentIdx + 1} / {sessionQueue.length || filteredQuestions.length})
                 </span>
               )}
             </div>
@@ -481,19 +715,42 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               aria-label="حفظ السؤال للمراجعة"
               title="حفظ السؤال"
               style={{
-                color: questionProgress[activeQuestion.id]?.bookmarked
-                  ? 'var(--primary)'
-                  : undefined,
+                color: activeProg?.bookmarked ? 'var(--primary)' : undefined,
               }}
             >
-              <IconBookmark
-                size={17}
-                filled={Boolean(questionProgress[activeQuestion.id]?.bookmarked)}
-              />
+              <IconBookmark size={17} filled={Boolean(activeProg?.bookmarked)} />
             </button>
           </div>
 
-          <h2 className="question-prompt">{activeQuestion.prompt}</h2>
+          <div className="mode-switch-row">
+            <span className="muted-text" style={{ fontSize: '0.86rem' }}>
+              نمط الإجابة:
+            </span>
+            <div className="segmented-control" role="group" aria-label="تبديل نمط السؤال">
+              <button
+                type="button"
+                className={`seg-btn ${answerMode === 'essay' ? 'active' : ''}`}
+                onClick={() => handleSwitchAnswerMode('essay')}
+                aria-pressed={answerMode === 'essay'}
+              >
+                مقالي
+              </button>
+              <button
+                type="button"
+                className={`seg-btn ${answerMode === 'mcq' ? 'active' : ''}`}
+                onClick={() => handleSwitchAnswerMode('mcq')}
+                aria-pressed={answerMode === 'mcq'}
+              >
+                اختيار من متعدد
+              </button>
+            </div>
+          </div>
+
+          <h2 className="question-prompt">
+            {answerMode === 'mcq' && activeQuestion.mcq.stem
+              ? activeQuestion.mcq.stem
+              : activeQuestion.prompt}
+          </h2>
 
           <div>
             <button
@@ -511,74 +768,213 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             )}
           </div>
 
-          <div>
-            <label htmlFor="essay-input" className="muted-text" style={{ display: 'block', marginBottom: '6px' }}>
-              اكتب إجابتك المقالية بصياغتك (يدعم المرادفات وتجاوز الأخطاء الإملائية اليسيرة)
-            </label>
-            <textarea
-              id="essay-input"
-              className="essay-textarea"
-              value={answerText}
-              onChange={(e) => setAnswerText(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                  e.preventDefault();
-                  handleEvaluate();
-                }
-              }}
-              placeholder="اكتب إجابتك هنا..."
-            />
-          </div>
-
-          <div className="composer-footer">
-            <span className="muted-text">عدد الكلمات: {liveWordCount}</span>
-
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              {mode === 'guided' && filteredQuestions.length > 1 && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => handleGoQuestion(currentIdx - 1)}
+          {answerMode === 'essay' ? (
+            <>
+              <div>
+                <label
+                  htmlFor="essay-input"
+                  className="muted-text"
+                  style={{ display: 'block', marginBottom: '6px' }}
                 >
-                  <IconArrowRight size={16} />
-                  <span>السابق</span>
-                </button>
+                  اكتب إجابتك المقالية بصياغتك (يدعم المرادفات وتجاوز الأخطاء الإملائية اليسيرة)
+                </label>
+                <textarea
+                  id="essay-input"
+                  className="essay-textarea"
+                  value={answerText}
+                  onChange={(e) => setAnswerText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                      e.preventDefault();
+                      handleEvaluateEssay();
+                    }
+                  }}
+                  placeholder="اكتب إجابتك هنا..."
+                />
+              </div>
+
+              <div className="composer-footer">
+                <span className="muted-text">عدد الكلمات: {liveWordCount}</span>
+
+                <div className="action-btn-group">
+                  {mode === 'guided' && sessionQueue.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => handleGoQuestion(currentIdx - 1)}
+                    >
+                      <IconArrowRight size={16} />
+                      <span>السابق</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleEvaluateEssay}
+                    disabled={!answerText.trim()}
+                  >
+                    <span>تقييم الإجابة</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() =>
+                      handleGoQuestion(
+                        mode === 'exam' && examSession
+                          ? examSession.currentIndex + 1
+                          : currentIdx + 1
+                      )
+                    }
+                  >
+                    <span>
+                      {mode === 'exam' &&
+                      examSession &&
+                      examSession.currentIndex + 1 >= examSession.questions.length
+                        ? 'إنهاء الاختبار'
+                        : 'السؤال التالي'}
+                    </span>
+                    <IconArrowLeft size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {evaluation && renderEssayEvaluation(activeQuestion, evaluation)}
+            </>
+          ) : (
+            <>
+              <div className="mcq-options" role="radiogroup" aria-label="خيارات الإجابة">
+                {shuffledMcq?.items.map((opt, idx) => {
+                  const isSelected = selectedMcqIdx === idx;
+                  let stateClass = '';
+                  if (mcqSubmitted) {
+                    if (opt.isCorrect) stateClass = 'mcq-correct';
+                    else if (isSelected) stateClass = 'mcq-wrong';
+                  } else if (isSelected) {
+                    stateClass = 'mcq-selected';
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      disabled={mcqSubmitted}
+                      className={`mcq-option ${stateClass}`}
+                      onClick={() => setSelectedMcqIdx(idx)}
+                    >
+                      <span className="mcq-letter">{ARABIC_LETTERS[idx]}</span>
+                      <span className="mcq-text">{opt.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="composer-footer">
+                <span className="muted-text">اختر أدق إجابة علمية من الخيارات الأربعة</span>
+                <div className="action-btn-group">
+                  {mode === 'guided' && sessionQueue.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => handleGoQuestion(currentIdx - 1)}
+                    >
+                      <IconArrowRight size={16} />
+                      <span>السابق</span>
+                    </button>
+                  )}
+
+                  {!mcqSubmitted ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleSubmitMcq}
+                      disabled={selectedMcqIdx === null}
+                    >
+                      <span>تحقق من الإجابة</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() =>
+                        handleGoQuestion(
+                          mode === 'exam' && examSession
+                            ? examSession.currentIndex + 1
+                            : currentIdx + 1
+                        )
+                      }
+                    >
+                      <span>
+                        {mode === 'exam' &&
+                        examSession &&
+                        examSession.currentIndex + 1 >= examSession.questions.length
+                          ? 'إنهاء الاختبار'
+                          : 'السؤال التالي'}
+                      </span>
+                      <IconArrowLeft size={16} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {mcqSubmitted && shuffledMcq && selectedMcqIdx !== null && (
+                <div className="eval-panel" aria-live="polite">
+                  <div className="eval-score-header">
+                    <div>
+                      <div className="score-pill">
+                        <span className="score-number">
+                          {shuffledMcq.items[selectedMcqIdx].isCorrect ? '100%' : '0%'}
+                        </span>
+                        <span
+                          className={`badge ${
+                            shuffledMcq.items[selectedMcqIdx].isCorrect
+                              ? 'badge-matched'
+                              : 'badge-missing'
+                          }`}
+                        >
+                          {shuffledMcq.items[selectedMcqIdx].isCorrect
+                            ? 'إجابة صحيحة'
+                            : 'إجابة غير دقيقة'}
+                        </span>
+                      </div>
+                      <p className="muted-text" style={{ margin: '6px 0 0' }}>
+                        {activeQuestion.mcq.explanation}
+                      </p>
+                    </div>
+                  </div>
+
+                  {retryScheduledNotice && (
+                    <div className="retry-notice">
+                      <IconRefresh size={16} />
+                      <span>سيُعاد طرح هذا السؤال تلقائياً بعد سؤالين لتثبيت إجابتك.</span>
+                    </div>
+                  )}
+
+                  <div className="model-answer-box">
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <strong>النص المعتمد من المقرر</strong>
+                      {activeQuestion.sourceExcerpt && (
+                        <span className="muted-text">{activeQuestion.sourceExcerpt}</span>
+                      )}
+                    </div>
+                    <p className="model-answer-text">{activeQuestion.modelAnswer}</p>
+                  </div>
+                </div>
               )}
-
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleEvaluate}
-                disabled={!answerText.trim()}
-              >
-                <span>تقييم الإجابة</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  handleGoQuestion(
-                    mode === 'exam' && examSession ? examSession.currentIndex + 1 : currentIdx + 1
-                  )
-                }
-              >
-                <span>
-                  {mode === 'exam' &&
-                  examSession &&
-                  examSession.currentIndex + 1 >= examSession.questions.length
-                    ? 'إنهاء الاختبار'
-                    : 'السؤال التالي'}
-                </span>
-                <IconArrowLeft size={16} />
-              </button>
-            </div>
-          </div>
-
-          {evaluation && renderEvaluationPanel(activeQuestion, evaluation)}
+            </>
+          )}
         </article>
       )}
     </div>
   );
 };
-

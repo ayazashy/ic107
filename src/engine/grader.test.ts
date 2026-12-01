@@ -67,8 +67,9 @@ describe('Arabic Essay Grading Engine', () => {
     expect(res.score).toBeGreaterThanOrEqual(85);
   });
 
-  it('passes full self-consistency audit across all questions in Chapters 1-5', () => {
+  it('passes full self-consistency audit across all questions in Chapters 1-11 and validates MCQs', () => {
     const failures: string[] = [];
+    const lazyPhrases = ['جميع ما سبق', 'كل ما سبق', 'لا شيء مما سبق', 'أ وب معاً'];
     for (const q of ALL_QUESTIONS) {
       const modelRes = evaluateAnswer(q, q.modelAnswer);
       const emptyRes = evaluateAnswer(q, '');
@@ -86,6 +87,25 @@ describe('Arabic Essay Grading Engine', () => {
       }
       if (idkRes.score > 15) {
         failures.push(`${q.id}: idk scored ${idkRes.score}`);
+      }
+      if (!q.mcq || q.mcq.options.length !== 4) {
+        failures.push(`${q.id}: missing 4 MCQ options`);
+      } else {
+        const unique = new Set(q.mcq.options.map((o) => o.trim()));
+        if (unique.size !== 4) {
+          failures.push(`${q.id}: duplicate MCQ options`);
+        }
+        if (q.mcq.correctIndex < 0 || q.mcq.correctIndex > 3) {
+          failures.push(`${q.id}: invalid MCQ correctIndex`);
+        }
+        if (!q.mcq.explanation?.trim()) {
+          failures.push(`${q.id}: missing MCQ explanation`);
+        }
+        for (const opt of q.mcq.options) {
+          if (lazyPhrases.some((bad) => opt.includes(bad))) {
+            failures.push(`${q.id}: lazy MCQ option "${opt}"`);
+          }
+        }
       }
     }
     expect(failures).toEqual([]);

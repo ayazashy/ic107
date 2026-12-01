@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""High-accuracy Arabic OCR extractor for IC107 (سلم 107) Chapters 1-5 using Apple Vision."""
+"""High-accuracy Arabic OCR extractor for IC107 (سلم 107) Chapters 1-11 using Apple Vision."""
 
+import argparse
 import json
 import os
 import re
@@ -36,6 +37,36 @@ CHAPTER_SPECS = [
         "id": 5,
         "match": "2-49-61.pdf",
         "title": "الوحدة الخامسة: خلق الأمانة، والعفاف، والعدل",
+    },
+    {
+        "id": 6,
+        "match": "2-62-73.pdf",
+        "title": "الوحدة السادسة: خلق: حسن التعامل، والتعاون، والمبادرة",
+    },
+    {
+        "id": 7,
+        "match": "2-74-84.pdf",
+        "title": "الوحدة السابعة: الكفاءة، والإتقان",
+    },
+    {
+        "id": 8,
+        "match": "2-85-92.pdf",
+        "title": "الوحدة الثامنة: أخلاقيات الإدارة",
+    },
+    {
+        "id": 9,
+        "match": "2-93-106.pdf",
+        "title": "الوحدة التاسعة: أخلاقيات المهنة في الحضارة الإسلامية",
+    },
+    {
+        "id": 10,
+        "match": "2-107-116.pdf",
+        "title": "الوحدة العاشرة: دراسة لميثاق المهنة في بعض التخصصات",
+    },
+    {
+        "id": 11,
+        "match": "2-117-125.pdf",
+        "title": "الوحدة الحادية عشرة: وسائل ترسيخ أخلاقيات المهنة",
     },
 ]
 
@@ -147,7 +178,18 @@ def group_observations_to_lines(observations: list[dict]) -> tuple[list[str], li
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--from", dest="start_ch", type=int, default=1)
+    args = parser.parse_args()
+
     os.makedirs(OUT_DIR, exist_ok=True)
+    existing_json_path = os.path.join(OUT_DIR, "chapters_1_5.json")
+    all_chapters_by_id: dict[int, dict] = {}
+    if os.path.exists(existing_json_path):
+        with open(existing_json_path, "r", encoding="utf-8") as fp:
+            for item in json.load(fp):
+                all_chapters_by_id[item["id"]] = item
+
     with tempfile.TemporaryDirectory(prefix="ic107_ocr_") as tmpdir:
         src_path = os.path.join(tmpdir, "ocr.m")
         bin_path = os.path.join(tmpdir, "ocr")
@@ -157,8 +199,9 @@ def main() -> None:
             ["clang", "-fobjc-arc", "-framework", "Foundation", "-framework", "Vision", src_path, "-o", bin_path]
         )
 
-        all_chapters = []
         for spec in CHAPTER_SPECS:
+            if spec["id"] < args.start_ch:
+                continue
             pdf_path = find_pdf(spec["match"])
             doc = pymupdf.open(pdf_path)
             print(f"Processing Chapter {spec['id']}: {os.path.basename(pdf_path)} ({len(doc)} pages)...")
@@ -199,18 +242,19 @@ def main() -> None:
                 fp.write("\n".join(txt_parts))
             print(f"  -> Saved {txt_file} ({len(chapter_pages)} pages)")
 
-            all_chapters.append({
+            all_chapters_by_id[spec["id"]] = {
                 "id": spec["id"],
                 "title": spec["title"],
                 "sourceFile": os.path.basename(pdf_path),
                 "pageCount": len(doc),
                 "pages": chapter_pages,
-            })
+            }
 
-        json_file = os.path.join(OUT_DIR, "chapters_1_5.json")
+        all_chapters = [all_chapters_by_id[k] for k in sorted(all_chapters_by_id.keys())]
+        json_file = os.path.join(OUT_DIR, "chapters_1_11.json")
         with open(json_file, "w", encoding="utf-8") as fp:
             json.dump(all_chapters, fp, ensure_ascii=False, indent=2)
-        print(f"Done. Total pages extracted: {sum(c['pageCount'] for c in all_chapters)}")
+        print(f"Done. Total chapters in JSON: {len(all_chapters)}, pages: {sum(c['pageCount'] for c in all_chapters)}")
 
 
 if __name__ == "__main__":

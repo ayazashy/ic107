@@ -6,6 +6,7 @@ import { IconCheck, IconPen, IconSearch } from '../components/Icons';
 
 interface StudyViewProps {
   selectedChapterId: number;
+  examGoalChapters: number[];
   onSelectChapter: (chapterId: number) => void;
   readSections: Record<string, boolean>;
   onToggleSectionRead: (sectionId: string) => void;
@@ -22,12 +23,14 @@ const BLOCK_TYPE_LABELS: Record<StudyBlock['type'], string> = {
 
 export const StudyView: React.FC<StudyViewProps> = ({
   selectedChapterId,
+  examGoalChapters,
   onSelectChapter,
   readSections,
   onToggleSectionRead,
   onPracticeChapter,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const goalSet = new Set(examGoalChapters);
 
   const chapter = useMemo(
     () => CHAPTERS.find((c) => c.id === selectedChapterId) ?? CHAPTERS[0],
@@ -72,20 +75,27 @@ export const StudyView: React.FC<StudyViewProps> = ({
         </div>
       </div>
 
-      <div className="tabs-row" role="tablist" aria-label="الوحدات الدراسية">
+      <div className="chapter-tabs-scroll" role="tablist" aria-label="الوحدات الدراسية">
         {CHAPTERS.map((ch) => (
           <button
             key={ch.id}
             type="button"
             role="tab"
             aria-selected={ch.id === chapter.id}
-            className={`tab-btn ${ch.id === chapter.id ? 'active' : ''}`}
+            className={`tab-btn snap-tab ${ch.id === chapter.id ? 'active' : ''}`}
             onClick={() => {
               onSelectChapter(ch.id);
               setSearchQuery('');
             }}
           >
-            {ch.numberLabel}
+            <span>{ch.numberLabel}</span>
+            {goalSet.has(ch.id) && (
+              <span
+                className="goal-dot"
+                title="ضمن وحدات الاختبار القادم"
+                aria-label="ضمن وحدات الاختبار"
+              />
+            )}
           </button>
         ))}
       </div>
@@ -177,4 +187,3 @@ export const StudyView: React.FC<StudyViewProps> = ({
     </div>
   );
 };
-

@@ -5,11 +5,16 @@ import { QuestionCategory } from '../types/ic107';
 
 const STORAGE_KEY = 'ic107_student_profile_v1';
 
+export type QuestionAnswerMode = 'essay' | 'mcq';
+
 export interface StudentInfo {
   name: string;
   academicId: string;
   dailyGoal: number;
   theme: 'light' | 'dark';
+  onboardingCompleted: boolean;
+  examGoalTitle: string;
+  examGoalChapters: number[];
 }
 
 export interface QuestionProgress {
@@ -22,12 +27,17 @@ export interface QuestionProgress {
   bookmarked: boolean;
   selfVerified: boolean;
   nextReviewAt: string;
+  failedFirstAttempt: boolean;
+  needsRetry: boolean;
+  retryCount: number;
+  lastMode: QuestionAnswerMode;
 }
 
 export interface RecentAttempt {
   questionId: string;
   chapterId: number;
   score: number;
+  mode: QuestionAnswerMode;
   timestamp: string;
 }
 
@@ -38,6 +48,15 @@ export interface StudentProfileState {
   readSections: Record<string, boolean>;
   activityByDate: Record<string, number>;
   recentAttempts: RecentAttempt[];
+}
+
+export interface NextGuidance {
+  type: 'retry' | 'study' | 'practice' | 'exam';
+  title: string;
+  description: string;
+  ctaLabel: string;
+  targetChapterId?: number;
+  targetQuestionId?: string;
 }
 
 function getLocalDateKey(date = new Date()): string {
@@ -53,6 +72,18 @@ function addDaysKey(days: number): string {
   return getLocalDateKey(dt);
 }
 
+function normalizeExamChapters(chapters: unknown): number[] {
+  if (!Array.isArray(chapters)) return [1, 2, 3, 4, 5];
+  const valid = Array.from(
+    new Set(
+      chapters
+        .map((n) => Number(n))
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 11)
+    )
+  ).sort((a, b) => a - b);
+  return valid.length > 0 ? valid : [1, 2, 3, 4, 5];
+}
+
 export function createDefaultProfile(): StudentProfileState {
   return {
     version: 1,
@@ -61,6 +92,9 @@ export function createDefaultProfile(): StudentProfileState {
       academicId: '',
       dailyGoal: 5,
       theme: 'light',
+      onboardingCompleted: false,
+      examGoalTitle: 'الاختبار الفصلي الأول',
+      examGoalChapters: [1, 2, 3, 4, 5],
     },
     questionProgress: {},
     readSections: {},
@@ -82,21 +116,76 @@ function isValidProfile(raw: unknown): raw is StudentProfileState {
 }
 
 function loadProfile(): StudentProfileState {
+  const defaults = createDefaultProfile();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultProfile();
+    if (!raw) return defaults;
     const parsed: unknown = JSON.parse(raw);
-    if (!isValidProfile(parsed)) return createDefaultProfile();
+    if (!isValidProfile(parsed)) return defaults;
+
+    // Safely migrate older saved profiles
+    const rawStudent = parsed.student as unknown as Record<string, unknown>;
+    const migratedStudent: StudentInfo = {
+      ...defaults.student,
+      ...parsed.student,
+      onboardingCompleted:
+        typeof rawStudent.onboardingCompleted === 'boolean'
+          ? rawStudent.onboardingCompleted
+          : Boolean(parsed.student.name?.trim()),
+      examGoalTitle:
+        typeof rawStudent.examGoalTitle === 'string' && rawStudent.examGoalTitle.trim()
+          ? rawStudent.examGoalTitle
+          : defaults.student.examGoalTitle,
+      examGoalChapters: normalizeExamChapters(rawStudent.examGoalChapters),
+    };
+
+    const migratedProgress: Record<string, QuestionProgress> = {};
+    for (const [qId, prog] of Object.entries(parsed.questionProgress)) {
+      if (!prog || typeof prog !== 'object') continue;
+      const p = prog as Partial<QuestionProgress>;
+      const bestScore = typeof p.bestScore === 'number' ? p.bestScore : 0;
+      const attempts = typeof p.attempts === 'number' ? p.attempts : 0;
+      const selfVerified = Boolean(p.selfVerified);
+      const mastered = Boolean(p.mastered) || bestScore >= 85 || selfVerified;
+      migratedProgress[qId] = {
+        bestScore,
+        lastScore: typeof p.lastScore === 'number' ? p.lastScore : bestScore,
+        attempts,
+        lastAnswer: typeof p.lastAnswer === 'string' ? p.lastAnswer : '',
+        lastAttemptAt: typeof p.lastAttemptAt === 'string' ? p.lastAttemptAt : '',
+        mastered,
+        bookmarked: Boolean(p.bookmarked),
+        selfVerified,
+        nextReviewAt: typeof p.nextReviewAt === 'string' ? p.nextReviewAt : getLocalDateKey(),
+        failedFirstAttempt:
+          typeof p.failedFirstAttempt === 'boolean' ? p.failedFirstAttempt : attempts > 0 && bestScore < 75,
+        needsRetry:
+          typeof p.needsRetry === 'boolean'
+            ? p.needsRetry
+            : attempts > 0 && !mastered && bestScore < 75,
+        retryCount: typeof p.retryCount === 'number' ? p.retryCount : 0,
+        lastMode: p.lastMode === 'mcq' ? 'mcq' : 'essay',
+      };
+    }
+
+    const migratedAttempts: RecentAttempt[] = parsed.recentAttempts.map((att) => ({
+      questionId: att.questionId,
+      chapterId: att.chapterId,
+      score: att.score,
+      mode: att.mode === 'mcq' ? 'mcq' : 'essay',
+      timestamp: att.timestamp,
+    }));
+
     return {
-      ...createDefaultProfile(),
-      ...parsed,
-      student: {
-        ...createDefaultProfile().student,
-        ...parsed.student,
-      },
+      version: 1,
+      student: migratedStudent,
+      questionProgress: migratedProgress,
+      readSections: parsed.readSections,
+      activityByDate: parsed.activityByDate,
+      recentAttempts: migratedAttempts,
     };
   } catch {
-    return createDefaultProfile();
+    return defaults;
   }
 }
 
@@ -134,48 +223,68 @@ export function useStudentProfile() {
     document.documentElement.setAttribute('data-theme', profile.student.theme);
   }, [profile.student.theme]);
 
-  const recordAttempt = useCallback((questionId: string, chapterId: number, score: number, answer: string) => {
-    const now = new Date().toISOString();
-    const todayKey = getLocalDateKey();
-    const reviewDelay = score >= 85 ? 7 : score >= 60 ? 2 : 0;
-    const nextReviewAt = addDaysKey(reviewDelay);
+  const recordAttempt = useCallback(
+    (
+      questionId: string,
+      chapterId: number,
+      score: number,
+      answer: string,
+      mode: QuestionAnswerMode = 'essay'
+    ) => {
+      const now = new Date().toISOString();
+      const todayKey = getLocalDateKey();
+      const reviewDelay = score >= 85 ? 7 : score >= 75 ? 3 : 0;
+      const nextReviewAt = addDaysKey(reviewDelay);
 
-    setProfile((prev) => {
-      const existing = prev.questionProgress[questionId];
-      const bestScore = existing ? Math.max(existing.bestScore, score) : score;
-      const mastered = bestScore >= 85 || Boolean(existing?.selfVerified);
+      setProfile((prev) => {
+        const existing = prev.questionProgress[questionId];
+        const prevAttempts = existing?.attempts ?? 0;
+        const bestScore = existing ? Math.max(existing.bestScore, score) : score;
+        const selfVerified = existing?.selfVerified ?? false;
+        const mastered = bestScore >= 85 || selfVerified;
+        const failedFirstAttempt =
+          prevAttempts === 0 ? score < 75 : Boolean(existing?.failedFirstAttempt);
+        const needsRetry = score < 75 && !selfVerified;
+        const retryCount =
+          existing?.needsRetry ? (existing.retryCount ?? 0) + 1 : existing?.retryCount ?? 0;
 
-      const updatedProgress: QuestionProgress = {
-        bestScore,
-        lastScore: score,
-        attempts: (existing?.attempts ?? 0) + 1,
-        lastAnswer: answer,
-        lastAttemptAt: now,
-        mastered,
-        bookmarked: existing?.bookmarked ?? false,
-        selfVerified: existing?.selfVerified ?? false,
-        nextReviewAt,
-      };
+        const updatedProgress: QuestionProgress = {
+          bestScore,
+          lastScore: score,
+          attempts: prevAttempts + 1,
+          lastAnswer: answer,
+          lastAttemptAt: now,
+          mastered,
+          bookmarked: existing?.bookmarked ?? false,
+          selfVerified,
+          nextReviewAt,
+          failedFirstAttempt,
+          needsRetry,
+          retryCount,
+          lastMode: mode,
+        };
 
-      const nextAttempts: RecentAttempt[] = [
-        { questionId, chapterId, score, timestamp: now },
-        ...prev.recentAttempts,
-      ].slice(0, 50);
+        const nextAttempts: RecentAttempt[] = [
+          { questionId, chapterId, score, mode, timestamp: now },
+          ...prev.recentAttempts,
+        ].slice(0, 60);
 
-      return {
-        ...prev,
-        questionProgress: {
-          ...prev.questionProgress,
-          [questionId]: updatedProgress,
-        },
-        activityByDate: {
-          ...prev.activityByDate,
-          [todayKey]: (prev.activityByDate[todayKey] ?? 0) + 1,
-        },
-        recentAttempts: nextAttempts,
-      };
-    });
-  }, []);
+        return {
+          ...prev,
+          questionProgress: {
+            ...prev.questionProgress,
+            [questionId]: updatedProgress,
+          },
+          activityByDate: {
+            ...prev.activityByDate,
+            [todayKey]: (prev.activityByDate[todayKey] ?? 0) + 1,
+          },
+          recentAttempts: nextAttempts,
+        };
+      });
+    },
+    []
+  );
 
   const toggleBookmark = useCallback((questionId: string) => {
     setProfile((prev) => {
@@ -192,6 +301,10 @@ export function useStudentProfile() {
             bookmarked: true,
             selfVerified: false,
             nextReviewAt: getLocalDateKey(),
+            failedFirstAttempt: false,
+            needsRetry: false,
+            retryCount: 0,
+            lastMode: 'essay',
           };
       return {
         ...prev,
@@ -215,6 +328,7 @@ export function useStudentProfile() {
             ...existing,
             selfVerified: true,
             mastered: true,
+            needsRetry: false,
             nextReviewAt: addDaysKey(7),
           },
         },
@@ -238,9 +352,30 @@ export function useStudentProfile() {
       student: {
         ...prev.student,
         ...patch,
+        examGoalChapters:
+          patch.examGoalChapters !== undefined
+            ? normalizeExamChapters(patch.examGoalChapters)
+            : prev.student.examGoalChapters,
       },
     }));
   }, []);
+
+  const completeOnboarding = useCallback(
+    (name: string, examGoalTitle: string, examGoalChapters: number[], dailyGoal: number) => {
+      setProfile((prev) => ({
+        ...prev,
+        student: {
+          ...prev.student,
+          name: name.trim(),
+          examGoalTitle: examGoalTitle.trim() || 'الاختبار القادم',
+          examGoalChapters: normalizeExamChapters(examGoalChapters),
+          dailyGoal: Math.max(1, Math.min(50, dailyGoal)),
+          onboardingCompleted: true,
+        },
+      }));
+    },
+    []
+  );
 
   const toggleTheme = useCallback(() => {
     setProfile((prev) => ({
@@ -272,26 +407,46 @@ export function useStudentProfile() {
   const analytics = useMemo(() => {
     const todayKey = getLocalDateKey();
     const totalQuestions = ALL_QUESTIONS.length;
+    const goalSet = new Set(profile.student.examGoalChapters);
+
     let answeredCount = 0;
     let masteredCount = 0;
-    let weakCount = 0;
     let bookmarkedCount = 0;
+    let goalTotalQuestions = 0;
+    let goalMasteredQuestions = 0;
 
-    const weakQuestionIds: string[] = [];
+    const retryCandidates: { id: string; inGoal: boolean; score: number }[] = [];
 
     for (const q of ALL_QUESTIONS) {
+      const inGoal = goalSet.has(q.chapterId);
+      if (inGoal) goalTotalQuestions++;
+
       const prog = profile.questionProgress[q.id];
       if (!prog) continue;
       if (prog.attempts > 0) answeredCount++;
-      if (prog.mastered) masteredCount++;
+      if (prog.mastered) {
+        masteredCount++;
+        if (inGoal) goalMasteredQuestions++;
+      }
       if (prog.bookmarked) bookmarkedCount++;
-      if (prog.attempts > 0 && !prog.mastered && (prog.bestScore < 75 || prog.nextReviewAt <= todayKey)) {
-        weakCount++;
-        weakQuestionIds.push(q.id);
+
+      if (prog.needsRetry || (prog.attempts > 0 && !prog.mastered && prog.bestScore < 75)) {
+        retryCandidates.push({ id: q.id, inGoal, score: prog.lastScore });
       }
     }
 
-    const masteryPercent = totalQuestions > 0 ? Math.round((masteredCount / totalQuestions) * 100) : 0;
+    // Prioritize exam-goal questions first, then lowest score
+    retryCandidates.sort((a, b) => {
+      if (a.inGoal !== b.inGoal) return a.inGoal ? -1 : 1;
+      return a.score - b.score;
+    });
+    const retryQueueIds = retryCandidates.map((c) => c.id);
+
+    const masteryPercent =
+      totalQuestions > 0 ? Math.round((masteredCount / totalQuestions) * 100) : 0;
+    const examReadinessPercent =
+      goalTotalQuestions > 0 ? Math.round((goalMasteredQuestions / goalTotalQuestions) * 100) : 0;
+
     const todayCount = profile.activityByDate[todayKey] ?? 0;
     const streakDays = computeStreak(profile.activityByDate);
 
@@ -299,12 +454,14 @@ export function useStudentProfile() {
       const qs = ALL_QUESTIONS.filter((q) => q.chapterId === ch.id);
       const answered = qs.filter((q) => (profile.questionProgress[q.id]?.attempts ?? 0) > 0).length;
       const mastered = qs.filter((q) => profile.questionProgress[q.id]?.mastered).length;
+      const retryInCh = qs.filter((q) => retryQueueIds.includes(q.id)).length;
       const readSecs = ch.sections.filter((s) => profile.readSections[s.id]).length;
       return {
         chapterId: ch.id,
         totalQuestions: qs.length,
         answered,
         mastered,
+        retryCount: retryInCh,
         masteryPercent: qs.length ? Math.round((mastered / qs.length) * 100) : 0,
         readSections: readSecs,
         totalSections: ch.sections.length,
@@ -335,18 +492,83 @@ export function useStudentProfile() {
       };
     });
 
+    // Compute deterministic guided next step so the student always knows where to go
+    let nextGuidance: NextGuidance;
+    const goalStats = chapterStats.filter((st) => goalSet.has(st.chapterId));
+    const goalRetryId = retryCandidates.find((c) => c.inGoal)?.id ?? retryQueueIds[0];
+
+    if (goalRetryId) {
+      const targetQ = ALL_QUESTIONS.find((q) => q.id === goalRetryId);
+      nextGuidance = {
+        type: 'retry',
+        title: `أعد حل الأسئلة التي تعثّرت فيها (${retryQueueIds.length})`,
+        description:
+          'سيركّز التدريب الآن على الأسئلة التي لم تتجاوز فيها ٧٥٪ لإعادتها وتثبيت إجابتها.',
+        ctaLabel: 'ابدأ الإعادة التلقائية الآن',
+        targetChapterId: targetQ?.chapterId,
+        targetQuestionId: goalRetryId,
+      };
+    } else {
+      const unreadChapter = goalStats.find((st) => st.readSections < st.totalSections);
+      const unmasteredChapter = goalStats.find((st) => st.answered < st.totalQuestions);
+
+      if (unreadChapter && unreadChapter.readSections === 0) {
+        const chData = CHAPTERS.find((c) => c.id === unreadChapter.chapterId)!;
+        nextGuidance = {
+          type: 'study',
+          title: `اقرأ ${chData.numberLabel}: ${chData.title}`,
+          description:
+            'ابدأ بقراءة الملخص المنظم والأدلة الشرعية لهذه الوحدة قبل الانتقال للتدريب المقالي.',
+          ctaLabel: `افتح ${chData.numberLabel}`,
+          targetChapterId: chData.id,
+        };
+      } else if (unmasteredChapter) {
+        const chData = CHAPTERS.find((c) => c.id === unmasteredChapter.chapterId)!;
+        const remaining = unmasteredChapter.totalQuestions - unmasteredChapter.answered;
+        nextGuidance = {
+          type: 'practice',
+          title: `تدرّب على ${chData.numberLabel}: ${chData.title}`,
+          description: `تبقّى لك ${remaining} سؤالاً لم تُجب عنها في هذه الوحدة ضمن خطة ${profile.student.examGoalTitle}.`,
+          ctaLabel: 'متابعة التدريب المقالي',
+          targetChapterId: chData.id,
+        };
+      } else if (unreadChapter) {
+        const chData = CHAPTERS.find((c) => c.id === unreadChapter.chapterId)!;
+        nextGuidance = {
+          type: 'study',
+          title: `أكمل قراءة ${chData.numberLabel}: ${chData.title}`,
+          description: 'استكمل الأقسام المتبقية من المادة العلمية لتثبيت المراجعة النهائية.',
+          ctaLabel: `استكمال ${chData.numberLabel}`,
+          targetChapterId: chData.id,
+        };
+      } else {
+        nextGuidance = {
+          type: 'exam',
+          title: `اختبر جاهزيتك لـ ${profile.student.examGoalTitle}`,
+          description:
+            'أتممت دراسة جميع وحدات اختبارك؛ جرّب الآن اختباراً شاملاً من ١٠ أسئلة مقالية أو اختيار من متعدد.',
+          ctaLabel: 'ابدأ الاختبار الشامل',
+        };
+      }
+    }
+
     return {
       totalQuestions,
       answeredCount,
       masteredCount,
-      weakCount,
-      weakQuestionIds,
+      weakCount: retryQueueIds.length,
+      weakQuestionIds: retryQueueIds,
+      retryQueueIds,
       bookmarkedCount,
       masteryPercent,
+      examReadinessPercent,
+      goalTotalQuestions,
+      goalMasteredQuestions,
       todayCount,
       streakDays,
       chapterStats,
       categoryStats,
+      nextGuidance,
     };
   }, [profile]);
 
@@ -358,9 +580,9 @@ export function useStudentProfile() {
     markSelfVerified,
     toggleSectionRead,
     updateStudentInfo,
+    completeOnboarding,
     toggleTheme,
     importProfileJson,
     resetProfile,
   };
 }
-

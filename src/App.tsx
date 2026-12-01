@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AppView, Header } from './components/Header';
+import { OnboardingModal } from './components/OnboardingModal';
 import { ALL_QUESTIONS } from './data/questions';
-import { useStudentProfile } from './store/profileStore';
+import { NextGuidance, useStudentProfile } from './store/profileStore';
+import { trackEvent } from './utils/analytics';
 import { OverviewView } from './views/OverviewView';
 import { PracticeFilters, PracticeView } from './views/PracticeView';
 import { ProfileView } from './views/ProfileView';
@@ -14,7 +16,7 @@ function parseHash(): { view: AppView; studyChapterId: number } {
     const ch = Number(parts[1]);
     return {
       view: 'study',
-      studyChapterId: ch >= 1 && ch <= 5 ? ch : 1,
+      studyChapterId: ch >= 1 && ch <= 11 ? ch : 1,
     };
   }
   if (hash.startsWith('practice')) return { view: 'practice', studyChapterId: 1 };
@@ -27,7 +29,7 @@ export const App: React.FC = () => {
   const [view, setView] = useState<AppView>(initial.view);
   const [studyChapterId, setStudyChapterId] = useState<number>(initial.studyChapterId);
   const [practiceFilters, setPracticeFilters] = useState<PracticeFilters>({
-    chapterId: 'all',
+    chapterId: 'goal',
     category: 'all',
     status: 'all',
   });
@@ -40,10 +42,15 @@ export const App: React.FC = () => {
     markSelfVerified,
     toggleSectionRead,
     updateStudentInfo,
+    completeOnboarding,
     toggleTheme,
     importProfileJson,
     resetProfile,
   } = useStudentProfile();
+
+  useEffect(() => {
+    trackEvent('page_view', { view });
+  }, [view]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -57,7 +64,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const navigate = (nextView: AppView, chapterOverride?: number) => {
+  const navigate = (nextView: AppView, chapterOverride?: number, scrollTargetId?: string) => {
     setView(nextView);
     if (nextView === 'study') {
       const ch = chapterOverride ?? studyChapterId;
@@ -66,16 +73,22 @@ export const App: React.FC = () => {
     } else {
       window.location.hash = `#/${nextView}`;
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (scrollTargetId) {
+      setTimeout(() => {
+        document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleOpenPractice = (opts?: {
-    chapterId?: number;
+    chapterId?: number | 'all' | 'goal';
     status?: PracticeFilters['status'];
     focusQuestionId?: string;
   }) => {
     setPracticeFilters({
-      chapterId: opts?.chapterId ?? 'all',
+      chapterId: opts?.chapterId ?? 'goal',
       category: 'all',
       status: opts?.status ?? 'all',
       focusQuestionId: opts?.focusQuestionId,
@@ -83,13 +96,49 @@ export const App: React.FC = () => {
     navigate('practice');
   };
 
+  const handleExecuteGuidance = (guidance: NextGuidance) => {
+    if (guidance.type === 'retry') {
+      handleOpenPractice({
+        chapterId: 'all',
+        status: 'weak',
+        focusQuestionId: guidance.targetQuestionId,
+      });
+    } else if (guidance.type === 'study') {
+      navigate('study', guidance.targetChapterId ?? profile.student.examGoalChapters[0] ?? 1);
+    } else if (guidance.type === 'practice') {
+      handleOpenPractice({
+        chapterId: guidance.targetChapterId ?? 'goal',
+        status: 'unanswered',
+      });
+    } else {
+      handleOpenPractice({ chapterId: 'goal', status: 'all' });
+    }
+  };
+
   return (
     <div className="app-shell">
+      {!profile.student.onboardingCompleted && (
+        <OnboardingModal
+          initialName={profile.student.name}
+          initialGoalTitle={profile.student.examGoalTitle}
+          initialGoalChapters={profile.student.examGoalChapters}
+          initialDailyGoal={profile.student.dailyGoal}
+          onComplete={(name, title, chapters, dailyGoal) => {
+            completeOnboarding(name, title, chapters, dailyGoal);
+            trackEvent('onboarding_completed', {
+              chaptersCount: chapters.length,
+              examGoalTitle: title,
+            });
+          }}
+        />
+      )}
+
       <Header
         currentView={view}
         onNavigate={(v) => navigate(v)}
         theme={profile.student.theme}
         onToggleTheme={toggleTheme}
+        retryBadgeCount={analytics.weakCount}
       />
 
       <main className="main-content">
@@ -97,22 +146,28 @@ export const App: React.FC = () => {
           {view === 'overview' && (
             <OverviewView
               studentName={profile.student.name}
+              examGoalTitle={profile.student.examGoalTitle}
+              examGoalChapters={profile.student.examGoalChapters}
+              examReadinessPercent={analytics.examReadinessPercent}
+              goalMasteredQuestions={analytics.goalMasteredQuestions}
+              goalTotalQuestions={analytics.goalTotalQuestions}
               dailyGoal={profile.student.dailyGoal}
-              masteryPercent={analytics.masteryPercent}
-              answeredCount={analytics.answeredCount}
-              totalQuestions={analytics.totalQuestions}
               todayCount={analytics.todayCount}
               streakDays={analytics.streakDays}
-              weakCount={analytics.weakCount}
+              retryCount={analytics.weakCount}
               chapterStats={analytics.chapterStats}
+              nextGuidance={analytics.nextGuidance}
+              onExecuteGuidance={handleExecuteGuidance}
               onOpenStudy={(chId) => navigate('study', chId)}
               onOpenPractice={(opts) => handleOpenPractice(opts)}
+              onOpenGoalSettings={() => navigate('profile', undefined, 'goal-settings')}
             />
           )}
 
           {view === 'study' && (
             <StudyView
               selectedChapterId={studyChapterId}
+              examGoalChapters={profile.student.examGoalChapters}
               onSelectChapter={(chId) => navigate('study', chId)}
               readSections={profile.readSections}
               onToggleSectionRead={toggleSectionRead}
@@ -125,6 +180,8 @@ export const App: React.FC = () => {
           {view === 'practice' && (
             <PracticeView
               filters={practiceFilters}
+              examGoalChapters={profile.student.examGoalChapters}
+              examGoalTitle={profile.student.examGoalTitle}
               onChangeFilters={setPracticeFilters}
               questionProgress={profile.questionProgress}
               weakQuestionIds={analytics.weakQuestionIds}
@@ -148,7 +205,7 @@ export const App: React.FC = () => {
               onReviewQuestion={(qId) => {
                 const q = ALL_QUESTIONS.find((item) => item.id === qId);
                 handleOpenPractice({
-                  chapterId: q?.chapterId,
+                  chapterId: q?.chapterId ?? 'all',
                   status: 'all',
                   focusQuestionId: qId,
                 });
@@ -162,4 +219,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-

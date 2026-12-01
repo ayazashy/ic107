@@ -5,6 +5,7 @@ import { RecentAttempt, StudentInfo } from '../store/profileStore';
 import { QuestionCategory } from '../types/ic107';
 import {
   IconArrowLeft,
+  IconCheck,
   IconDownload,
   IconTrash,
   IconUpload,
@@ -34,6 +35,16 @@ interface ProfileViewProps {
   onReviewQuestion: (questionId: string) => void;
 }
 
+const GOAL_PRESETS: { label: string; title: string; chapters: number[] }[] = [
+  { label: 'الوحدات ١ – ٥', title: 'الاختبار الفصلي الأول', chapters: [1, 2, 3, 4, 5] },
+  { label: 'الوحدات ٦ – ١١', title: 'الاختبار الفصلي الثاني', chapters: [6, 7, 8, 9, 10, 11] },
+  {
+    label: 'جميع الوحدات (١ – ١١)',
+    title: 'الاختبار النهائي الشامل',
+    chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  },
+];
+
 export const ProfileView: React.FC<ProfileViewProps> = ({
   student,
   onUpdateStudent,
@@ -49,6 +60,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const toggleGoalChapter = (chId: number) => {
+    const exists = student.examGoalChapters.includes(chId);
+    if (exists && student.examGoalChapters.length === 1) return;
+    const next = exists
+      ? student.examGoalChapters.filter((id) => id !== chId)
+      : [...student.examGoalChapters, chId].sort((a, b) => a - b);
+    onUpdateStudent({ examGoalChapters: next });
+  };
 
   const handleExport = () => {
     const blob = new Blob([fullProfileJson], { type: 'application/json;charset=utf-8' });
@@ -74,9 +94,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div>
       <div className="section-header">
         <div>
-          <h1 className="page-title">ملف الطالب والتقدم الدراسي</h1>
+          <h1 className="page-title">ملف الطالب والإعدادات</h1>
           <p className="muted-text" style={{ margin: '4px 0 0' }}>
-            تحفظ جميع البيانات محلياً على جهازك ويمكنك تصديرها أو استيرادها في أي وقت.
+            تحفظ جميع البيانات محلياً على جهازك ويمكنك تعديل هدف الاختبار القادم في أي وقت.
           </p>
         </div>
       </div>
@@ -125,10 +145,76 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </section>
 
+      <section id="goal-settings" className="card" style={{ marginBottom: '20px' }}>
+        <div className="section-header" style={{ marginBottom: '12px' }}>
+          <div>
+            <h2 className="section-title">إعدادات هدف الاختبار القادم</h2>
+            <p className="muted-text" style={{ margin: '4px 0 0' }}>
+              حدّد الوحدات المشمولة في اختبارك لتظهر في لوحة التوجيه ومسار المراجعة.
+            </p>
+          </div>
+        </div>
+
+        <div className="form-field" style={{ marginBottom: '12px', maxWidth: '420px' }}>
+          <label htmlFor="exam-goal-title">مسمى الاختبار القادم</label>
+          <input
+            id="exam-goal-title"
+            type="text"
+            className="text-input"
+            value={student.examGoalTitle}
+            onChange={(e) => onUpdateStudent({ examGoalTitle: e.target.value })}
+            placeholder="الاختبار الفصلي الأول"
+          />
+        </div>
+
+        <div className="preset-row" style={{ marginBottom: '12px' }}>
+          {GOAL_PRESETS.map((p) => {
+            const isSelected =
+              p.chapters.length === student.examGoalChapters.length &&
+              p.chapters.every((c, idx) => student.examGoalChapters[idx] === c);
+            return (
+              <button
+                key={p.label}
+                type="button"
+                className={`tab-btn ${isSelected ? 'active' : ''}`}
+                onClick={() =>
+                  onUpdateStudent({
+                    examGoalTitle: p.title,
+                    examGoalChapters: p.chapters,
+                  })
+                }
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="chapter-checklist">
+          {CHAPTERS.map((ch) => {
+            const checked = student.examGoalChapters.includes(ch.id);
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                className={`check-chip ${checked ? 'checked' : ''}`}
+                onClick={() => toggleGoalChapter(ch.id)}
+                aria-pressed={checked}
+              >
+                <span className="check-box">{checked && <IconCheck size={14} />}</span>
+                <span className="check-label">
+                  <strong>{ch.numberLabel}:</strong> {ch.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="profile-grid">
         <section className="card">
           <h2 className="section-title" style={{ marginBottom: '12px' }}>
-            الإتقان حسب الوحدات
+            الإتقان حسب الوحدات (١ – ١١)
           </h2>
           {CHAPTERS.map((ch) => {
             const st = chapterStats.find((s) => s.chapterId === ch.id);
@@ -153,7 +239,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         <section className="card">
           <h2 className="section-title" style={{ marginBottom: '12px' }}>
-            الأداء حسب نوع السؤال المقالي
+            الأداء حسب نوع السؤال
           </h2>
           {categoryStats.map((cs) => (
             <div key={cs.category} className="stat-row">
@@ -175,15 +261,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       <section className="card" style={{ marginBottom: '20px' }}>
         <h2 className="section-title" style={{ marginBottom: '12px' }}>
-          الأسئلة المحتاجة للمراجعة ({weakQuestionIds.length})
+          الأسئلة المجدولة للإعادة التلقائية ({weakQuestionIds.length})
         </h2>
         {weakQuestionIds.length === 0 ? (
           <p className="muted-text" style={{ margin: 0 }}>
-            لا توجد نقاط ضعف مسجلة حالياً؛ ستظهر هنا الأسئلة التي تقل نتيجتها عن ٧٥٪ لإعادة التدريب.
+            لا توجد أسئلة مؤجلة للإعادة حالياً؛ ستظهر هنا أي أسئلة تقل درجتها عن ٧٥٪ حتى يتم إتقانها.
           </p>
         ) : (
           <div className="weak-list">
-            {weakQuestionIds.slice(0, 12).map((qId) => {
+            {weakQuestionIds.slice(0, 15).map((qId) => {
               const q = ALL_QUESTIONS.find((item) => item.id === qId);
               if (!q) return null;
               return (
@@ -199,7 +285,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     className="btn btn-sm btn-primary"
                     onClick={() => onReviewQuestion(q.id)}
                   >
-                    <span>مراجعة الآن</span>
+                    <span>أعد الحل الآن</span>
                     <IconArrowLeft size={14} />
                   </button>
                 </div>
@@ -218,45 +304,83 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             لم تُسجل محاولات تقييم بعد.
           </p>
         ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>السؤال</th>
-                  <th>الوحدة</th>
-                  <th>الدرجة</th>
-                  <th>التاريخ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentAttempts.slice(0, 15).map((att, idx) => {
-                  const q = ALL_QUESTIONS.find((item) => item.id === att.questionId);
-                  return (
-                    <tr key={`${att.questionId}-${idx}`}>
-                      <td>{q ? q.prompt.slice(0, 68) + (q.prompt.length > 68 ? '...' : '') : att.questionId}</td>
-                      <td>الوحدة {att.chapterId}</td>
-                      <td>
-                        <span
-                          className={`badge ${
-                            att.score >= 75
-                              ? 'badge-matched'
-                              : att.score >= 50
-                              ? 'badge-partial'
-                              : 'badge-missing'
-                          }`}
-                        >
-                          {att.score}%
-                        </span>
-                      </td>
-                      <td className="muted-text">
-                        {new Date(att.timestamp).toLocaleDateString('ar-SA')}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="table-wrap desktop-only">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>السؤال</th>
+                    <th>الوحدة</th>
+                    <th>النمط</th>
+                    <th>الدرجة</th>
+                    <th>التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentAttempts.slice(0, 15).map((att, idx) => {
+                    const q = ALL_QUESTIONS.find((item) => item.id === att.questionId);
+                    return (
+                      <tr key={`${att.questionId}-${idx}`}>
+                        <td>
+                          {q
+                            ? q.prompt.slice(0, 62) + (q.prompt.length > 62 ? '...' : '')
+                            : att.questionId}
+                        </td>
+                        <td>الوحدة {att.chapterId}</td>
+                        <td>{att.mode === 'mcq' ? 'اختيار من متعدد' : 'مقالي'}</td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              att.score >= 75
+                                ? 'badge-matched'
+                                : att.score >= 50
+                                ? 'badge-partial'
+                                : 'badge-missing'
+                            }`}
+                          >
+                            {att.score}%
+                          </span>
+                        </td>
+                        <td className="muted-text">
+                          {new Date(att.timestamp).toLocaleDateString('ar-SA')}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mobile-attempt-cards">
+              {recentAttempts.slice(0, 12).map((att, idx) => {
+                const q = ALL_QUESTIONS.find((item) => item.id === att.questionId);
+                return (
+                  <div key={`${att.questionId}-m-${idx}`} className="attempt-mobile-card">
+                    <div style={{ fontWeight: 600, fontSize: '0.94rem' }}>
+                      {q
+                        ? q.prompt.slice(0, 80) + (q.prompt.length > 80 ? '...' : '')
+                        : att.questionId}
+                    </div>
+                    <div className="attempt-mobile-meta">
+                      <span>الوحدة {att.chapterId}</span>
+                      <span>{att.mode === 'mcq' ? 'اختيار من متعدد' : 'مقالي'}</span>
+                      <span
+                        className={`badge ${
+                          att.score >= 75
+                            ? 'badge-matched'
+                            : att.score >= 50
+                            ? 'badge-partial'
+                            : 'badge-missing'
+                        }`}
+                      >
+                        {att.score}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </section>
 
@@ -296,7 +420,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <span>مسح السجل</span>
             </button>
           ) : (
-            <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
+            <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <span className="muted-text">تأكيد مسح جميع البيانات؟</span>
               <button
                 type="button"
@@ -328,4 +452,3 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     </div>
   );
 };
-

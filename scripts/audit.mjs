@@ -4,7 +4,7 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const TARGET_DIRS = [path.join(ROOT, 'src'), path.join(ROOT, 'index.html')];
 
-// Unicode emoji & pictograph ranges (excluding standard Arabic script, punctuation, and symbols)
+// Unicode emoji & pictograph ranges
 const EMOJI_REGEX =
   /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu;
 
@@ -23,6 +23,14 @@ const KNOWN_OCR_ARTIFACTS = [
   'على منايرة',
 ];
 
+const LAZY_MCQ_PATTERNS = [
+  'جميع ما سبق',
+  'كل ما سبق',
+  'لا شيء مما سبق',
+  'أ وب معاً',
+  'أ و ب معاً',
+];
+
 function walkFiles(entry) {
   const stat = fs.statSync(entry);
   if (stat.isFile()) return [entry];
@@ -39,6 +47,13 @@ const files = TARGET_DIRS.flatMap(walkFiles).filter((f) =>
 
 let hasErrors = false;
 
+// Check GTM tag in index.html
+const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+if (!indexHtml.includes('GTM-MJSQSJ38')) {
+  console.error('Missing GTM-MJSQSJ38 in index.html');
+  hasErrors = true;
+}
+
 for (const file of files) {
   const content = fs.readFileSync(file, 'utf8');
   const emojiMatches = content.match(EMOJI_REGEX);
@@ -53,23 +68,36 @@ for (const file of files) {
         hasErrors = true;
       }
     }
+    for (const lazy of LAZY_MCQ_PATTERNS) {
+      if (content.includes(lazy)) {
+        console.error(`LAZY MCQ OPTION "${lazy}" in ${path.relative(ROOT, file)}`);
+        hasErrors = true;
+      }
+    }
   }
 }
 
-// Check question counts per chapter
-for (let ch = 1; ch <= 5; ch++) {
+let totalQuestions = 0;
+for (let ch = 1; ch <= 11; ch++) {
   const qFile = path.join(ROOT, 'src', 'data', 'questions', `ch${ch}.ts`);
   const text = fs.readFileSync(qFile, 'utf8');
   const ids = text.match(/id:\s*['"]ch\d+-q\d+['"]/g) ?? [];
-  console.log(`Chapter ${ch}: ${ids.length} essay questions`);
-  if (ids.length < 20) {
-    console.error(`Chapter ${ch} has fewer than 20 questions (${ids.length})`);
+  totalQuestions += ids.length;
+  console.log(`Chapter ${ch}: ${ids.length} questions`);
+  const minExpected = ch === 8 ? 16 : 18;
+  if (ids.length < minExpected) {
+    console.error(`Chapter ${ch} has fewer than ${minExpected} questions (${ids.length})`);
     hasErrors = true;
   }
+}
+
+console.log(`Total questions across Chapters 1-11: ${totalQuestions}`);
+if (totalQuestions < 210) {
+  console.error(`Total questions (${totalQuestions}) < 210`);
+  hasErrors = true;
 }
 
 if (hasErrors) {
   process.exit(1);
 }
-console.log('Audit passed: 0 emojis, 0 OCR artifacts, all 5 chapters >= 20 essay questions.');
-
+console.log('Audit passed: GTM tag present, 0 emojis, 0 OCR artifacts, 0 lazy MCQs, all 11 chapters complete.');

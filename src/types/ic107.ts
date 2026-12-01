@@ -33,6 +33,14 @@ export interface QuestionRubric {
   minRequiredPoints?: number;
 }
 
+export interface McqData {
+  /** Optional tailored stem when MCQ phrasing sharpens the challenge */
+  stem?: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+}
+
 export interface EssayQuestion {
   id: string;
   chapterId: number;
@@ -45,7 +53,10 @@ export interface EssayQuestion {
   modelAnswer: string;
   sourceExcerpt?: string;
   rubric: QuestionRubric;
+  mcq?: McqData;
 }
+
+export type CompleteQuestion = EssayQuestion & { mcq: McqData };
 
 export interface StudyBlock {
   type: 'definition' | 'evidence' | 'points' | 'law' | 'note';
@@ -96,4 +107,3 @@ export interface EvaluationResult {
   feedbackSummary: string;
   wordCount: number;
 }
-
