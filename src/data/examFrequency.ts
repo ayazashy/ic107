@@ -43,6 +43,8 @@ export interface ChapterPriorityStat {
   chapterId: number;
   totalQuestions: number;
   matchedQuestions: number;
+  bankQuestionCount: number;
+  rawBankCount: number;
   tier1Count: number;
   tier2Count: number;
   tier3Count: number;
@@ -125,7 +127,7 @@ export const PRIORITY_TIER_META: Record<PriorityTier, PriorityTierMeta> = {
     tier: 1,
     title: 'أولوية قصوى — الأكثر تكراراً',
     shortLabel: 'أولوية قصوى',
-    ruleLabel: 'تكرر في ٤ – ٧ نماذج وتجميعات',
+    ruleLabel: 'تكرر في ٤ – ٨ نماذج وتجميعات',
     highlighterName: 'تظليل قرمزي وردي',
     description: 'أسئلة ومفاهيم أساسية شبه ثابتة في الاختبارات النهائية وتشكّل قلب المقرر.',
   },
@@ -155,221 +157,247 @@ export const PRIORITY_TIER_META: Record<PriorityTier, PriorityTierMeta> = {
   },
 };
 
-export const TOTAL_PAST_EXAM_OCCURRENCES = 468;
+export const TOTAL_PAST_EXAM_OCCURRENCES = 446;
+export const TOTAL_BANK_RAW_COUNT = 476;
+export const TOTAL_BANK_UNIQUE_COUNT = 425;
 
 export const CHAPTER_PRIORITY_STATS: ChapterPriorityStat[] = [
   {
     "chapterId": 1,
     "totalQuestions": 22,
-    "matchedQuestions": 14,
+    "matchedQuestions": 11,
+    "bankQuestionCount": 39,
+    "rawBankCount": 50,
     "tier1Count": 5,
     "tier2Count": 2,
-    "tier3Count": 7,
-    "totalOccurrences": 45,
-    "sharePercent": 9.6,
+    "tier3Count": 4,
+    "totalOccurrences": 41,
+    "sharePercent": 9.2,
     "priorityLevel": "critical",
     "priorityLabel": "أولوية قصوى",
     "topFocusTopics": [
-      "اذكر خمساً من الدلالات التي تدل على أهمية الخُلُق الحسن ومكانته في...",
       "اشرح الأهداف الأخلاقية للعبادات الإسلامية الكبرى الأربع",
-      "عرّف الأخلاق في اللغة وفي الاصطلاح"
+      "عرّف الأخلاق في اللغة وفي الاصطلاح",
+      "تؤكد السنة النبوية أن الأخلاق من لوازم الإيمان وثمراته وتؤثر في زيادته..."
     ]
   },
   {
     "chapterId": 2,
     "totalQuestions": 20,
-    "matchedQuestions": 11,
-    "tier1Count": 1,
-    "tier2Count": 6,
-    "tier3Count": 4,
-    "totalOccurrences": 35,
-    "sharePercent": 7.5,
+    "matchedQuestions": 12,
+    "bankQuestionCount": 30,
+    "rawBankCount": 34,
+    "tier1Count": 2,
+    "tier2Count": 4,
+    "tier3Count": 6,
+    "totalOccurrences": 33,
+    "sharePercent": 7.4,
     "priorityLevel": "high",
     "priorityLabel": "أولوية عالية",
     "topFocusTopics": [
       "اذكر الوسائل الست لعلاج مشكلة البطالة",
-      "عدد أربعة من مظاهر ترغيب النبي ﷺ في العمل وتكريمه لأصحاب المهن ونهيه عن...",
-      "عرّف المهنة في اللغة وفي الاصطلاح،"
+      "عرّف المهنة في اللغة وفي الاصطلاح،",
+      "اذكر أدلة عمل الأنبياء بالصنائع والمهن"
     ]
   },
   {
     "chapterId": 3,
     "totalQuestions": 20,
-    "matchedQuestions": 12,
-    "tier1Count": 6,
-    "tier2Count": 4,
-    "tier3Count": 2,
-    "totalOccurrences": 58,
-    "sharePercent": 12.4,
+    "matchedQuestions": 15,
+    "bankQuestionCount": 44,
+    "rawBankCount": 51,
+    "tier1Count": 5,
+    "tier2Count": 5,
+    "tier3Count": 5,
+    "totalOccurrences": 51,
+    "sharePercent": 11.4,
     "priorityLevel": "critical",
     "priorityLabel": "أولوية قصوى",
     "topFocusTopics": [
-      "اشرح قاعدة «للوسائل حكم المقاصد» في ضوء الشرط الرابع من شروط المهنة",
       "ما العناصر الأربعة التي ينبغي أن يشتمل عليها عقد العمل في الإسلام",
-      "اذكر أبواب النفع في الوظيفة، ثم وضّح أقسام الضرر الثلاثة التي تحرّم..."
+      "عرّف عقد العمل في الفقه الإسلامي، وما حكم صياغة شروط العقد، وما الضابط...",
+      "اشرح قاعدة «للوسائل حكم المقاصد» في ضوء الشرط الرابع من شروط المهنة"
     ]
   },
   {
     "chapterId": 4,
     "totalQuestions": 22,
     "matchedQuestions": 13,
-    "tier1Count": 2,
-    "tier2Count": 3,
-    "tier3Count": 8,
-    "totalOccurrences": 29,
-    "sharePercent": 6.2,
+    "bankQuestionCount": 36,
+    "rawBankCount": 39,
+    "tier1Count": 3,
+    "tier2Count": 4,
+    "tier3Count": 6,
+    "totalOccurrences": 32,
+    "sharePercent": 7.2,
     "priorityLevel": "high",
     "priorityLabel": "أولوية عالية",
     "topFocusTopics": [
+      "أثبت أن الإخلاص يشمل العبادات والمعاملات والعادات جميعاً، مستشهداً...",
       "ما آثار الصدق على أداء العمل والعلاقة بين العاملين، وما جماع الصدق مع...",
-      "عدّد أنواع الصدق الخمسة الواردة في الوحدة الرابعة",
-      "أثبت أن الإخلاص يشمل العبادات والمعاملات والعادات جميعاً، مستشهداً..."
+      "عدّد أنواع الصدق الخمسة الواردة في الوحدة الرابعة"
     ]
   },
   {
     "chapterId": 5,
     "totalQuestions": 22,
     "matchedQuestions": 15,
+    "bankQuestionCount": 36,
+    "rawBankCount": 39,
     "tier1Count": 1,
-    "tier2Count": 7,
-    "tier3Count": 7,
-    "totalOccurrences": 42,
-    "sharePercent": 9.0,
-    "priorityLevel": "critical",
-    "priorityLabel": "أولوية قصوى",
+    "tier2Count": 8,
+    "tier3Count": 6,
+    "totalOccurrences": 38,
+    "sharePercent": 8.5,
+    "priorityLevel": "high",
+    "priorityLabel": "أولوية عالية",
     "topFocusTopics": [
-      "عدّد الوسائل الأربع لإلزام الموظفين بالتعفف",
       "كيف حرص كلٌّ من نظام الخدمة المدنية ونظام العمل على تأكيد خُلُق العفاف...",
-      "بيّن أوجه العدل المتوازنة بين العامل وصاحب العمل في المواد و و من نظام..."
+      "ما حكم هدايا العمال والموظفين التي تُقدَّم تحت غطاء الهدية والإكرامية",
+      "ما معنى أن العدل في الإسلام «عدل مطلق»"
     ]
   },
   {
     "chapterId": 6,
     "totalQuestions": 18,
     "matchedQuestions": 10,
+    "bankQuestionCount": 25,
+    "rawBankCount": 26,
     "tier1Count": 2,
-    "tier2Count": 3,
-    "tier3Count": 5,
-    "totalOccurrences": 29,
-    "sharePercent": 6.2,
+    "tier2Count": 4,
+    "tier3Count": 4,
+    "totalOccurrences": 24,
+    "sharePercent": 5.4,
     "priorityLevel": "high",
     "priorityLabel": "أولوية عالية",
     "topFocusTopics": [
       "عرّف المبادرة في اللغة وفي الاصطلاح،",
       "عدّد الفوائد الثلاث للتعاون في البيئة المهنية واشرح أثرها على الموظفين...",
-      "اذكر صور حُسن المعاملة المذكورة في الوحدة السادسة"
+      "عرّف خُلُق «حُسن التعامل» في الإسلام، وبيّن ضمان استمرارية الالتزام به..."
     ]
   },
   {
     "chapterId": 7,
     "totalQuestions": 18,
-    "matchedQuestions": 7,
+    "matchedQuestions": 9,
+    "bankQuestionCount": 26,
+    "rawBankCount": 28,
     "tier1Count": 2,
     "tier2Count": 3,
-    "tier3Count": 2,
-    "totalOccurrences": 18,
-    "sharePercent": 3.8,
-    "priorityLevel": "medium",
-    "priorityLabel": "أولوية متوسطة",
+    "tier3Count": 4,
+    "totalOccurrences": 28,
+    "sharePercent": 6.3,
+    "priorityLevel": "high",
+    "priorityLabel": "أولوية عالية",
     "topFocusTopics": [
-      "عرّف الكفاءة لغةً واصطلاحاً، واذكر عناصرها الأساسية الثلاثة.",
       "عدّد الأسباب الأربعة لضعف الإتقان",
+      "عرّف الكفاءة لغةً واصطلاحاً، واذكر عناصرها الأساسية الثلاثة.",
       "ما العناصر الثلاثة التي طلبها نبي الله موسى عليه السلام في وزيره هارون..."
     ]
   },
   {
     "chapterId": 8,
     "totalQuestions": 16,
-    "matchedQuestions": 10,
+    "matchedQuestions": 9,
+    "bankQuestionCount": 32,
+    "rawBankCount": 34,
     "tier1Count": 2,
-    "tier2Count": 5,
-    "tier3Count": 3,
-    "totalOccurrences": 35,
-    "sharePercent": 7.5,
+    "tier2Count": 6,
+    "tier3Count": 1,
+    "totalOccurrences": 34,
+    "sharePercent": 7.6,
     "priorityLevel": "high",
     "priorityLabel": "أولوية عالية",
     "topFocusTopics": [
       "عرّف الرقابة في الإسلام، واذكر أخلاقياتها الأربع وأبرز الأجهزة القائمة...",
-      "عدّد أخلاقيات التخطيط الإداري الأربع في الإسلام مع الدليل القرآني على...",
+      "عدّد أخلاقيات التنظيم الإداري الخمس في الإسلام",
       "عرّف التنظيم الإداري وبيّن ضمانة نجاحه الرئيسة، وما المقصود بـ مع..."
     ]
   },
   {
     "chapterId": 9,
     "totalQuestions": 18,
-    "matchedQuestions": 11,
-    "tier1Count": 4,
-    "tier2Count": 3,
+    "matchedQuestions": 12,
+    "bankQuestionCount": 37,
+    "rawBankCount": 43,
+    "tier1Count": 3,
+    "tier2Count": 5,
     "tier3Count": 4,
-    "totalOccurrences": 43,
+    "totalOccurrences": 41,
     "sharePercent": 9.2,
     "priorityLevel": "critical",
     "priorityLabel": "أولوية قصوى",
     "topFocusTopics": [
-      "اذكر أربعة من الكتب التراثية التي عنيت بأخلاقيات مهنة الطب وآداب الطبيب...",
       "عدّد الضوابط والضمانات الستة التي وضعها الشرع لصيانة المحتسب عن...",
-      "عدّد مهمات الحِسْبَة الخمس في الجانب الاقتصادي"
+      "اذكر مهمات الحِسْبَة في كلٍّ من الجانب الديني والجانب المدني",
+      "اذكر ثلاثة من أبرز الكتب التراثية التي أُلِّفت خصيصاً في أخلاقيات..."
     ]
   },
   {
     "chapterId": 10,
     "totalQuestions": 18,
-    "matchedQuestions": 8,
+    "matchedQuestions": 6,
+    "bankQuestionCount": 13,
+    "rawBankCount": 13,
     "tier1Count": 0,
-    "tier2Count": 3,
+    "tier2Count": 1,
     "tier3Count": 5,
-    "totalOccurrences": 14,
-    "sharePercent": 3.0,
+    "totalOccurrences": 9,
+    "sharePercent": 2.0,
     "priorityLevel": "medium",
     "priorityLabel": "أولوية متوسطة",
     "topFocusTopics": [
-      "ما الغاية العامة والوسائل الثلاث التي نصّت عليها المادة الثانية من...",
       "عدّد ستاً من الجهات والمواثيق المهنية في المملكة العربية السعودية التي...",
-      "ما العناصر الأربعة التي اقترحتها الوحدة العاشرة عند دراسة الطالب لميثاق..."
+      "ما الغاية العامة والوسائل الثلاث التي نصّت عليها المادة الثانية من...",
+      "علّل سبب اختيار ميثاق أخلاقيات مهنة التعليم للدراسة في الوحدة العاشرة..."
     ]
   },
   {
     "chapterId": 11,
     "totalQuestions": 18,
-    "matchedQuestions": 11,
-    "tier1Count": 3,
-    "tier2Count": 4,
-    "tier3Count": 4,
-    "totalOccurrences": 46,
-    "sharePercent": 9.8,
+    "matchedQuestions": 12,
+    "bankQuestionCount": 36,
+    "rawBankCount": 42,
+    "tier1Count": 4,
+    "tier2Count": 5,
+    "tier3Count": 3,
+    "totalOccurrences": 39,
+    "sharePercent": 8.7,
     "priorityLevel": "critical",
     "priorityLabel": "أولوية قصوى",
     "topFocusTopics": [
-      "عدّد العقبات الخمس التي تواجه الموظف أو المسؤول في الالتزام بأخلاقيات...",
-      "عدّد الوسائل الثماني لترسيخ أخلاقيات المهنة كما وردت في الوحدة الحادية...",
-      "عرّف مفهوم «ثقافة التنفيذ» عند الإداريين، واذكر أربعة من الثمار..."
+      "عرّف مفهوم «ثقافة التنفيذ» عند الإداريين، واذكر أربعة من الثمار...",
+      "وضّح دور كلٍّ من «تصحيح الفهم الديني والوطني للوظيفة» و«الوسائل...",
+      "اشرح أثر كلٍّ من «عدم تطبيق العقوبات» و«تقديم الربح هدفاً رئيساً على..."
     ]
   },
   {
     "chapterId": 12,
     "totalQuestions": 20,
     "matchedQuestions": 17,
+    "bankQuestionCount": 71,
+    "rawBankCount": 77,
     "tier1Count": 6,
-    "tier2Count": 7,
-    "tier3Count": 4,
-    "totalOccurrences": 74,
-    "sharePercent": 15.8,
+    "tier2Count": 10,
+    "tier3Count": 1,
+    "totalOccurrences": 76,
+    "sharePercent": 17.0,
     "priorityLevel": "critical",
     "priorityLabel": "أولوية قصوى",
     "topFocusTopics": [
-      "عرّف الفساد الإداري في الوظيفة، وبيّن علاقته بمستوى أخلاقيات المهنة...",
+      "ينقسم الفساد الإداري إلى أربع مجموعات رئيسة",
       "عرّف الرشوة، واستدل على تحريمها من القرآن والسنة، واذكر دلالة موقف عبد...",
-      "ينقسم الفساد الإداري إلى أربع مجموعات رئيسة"
+      "عرّف الفساد الإداري في الوظيفة، وبيّن علاقته بمستوى أخلاقيات المهنة..."
     ]
   }
 ];
 
 export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
-  "ch2-q12": {
-    "questionId": "ch2-q12",
-    "chapterId": 2,
+  "ch12-q02": {
+    "questionId": "ch12-q02",
+    "chapterId": 12,
     "distinctExams": 7,
-    "totalOccurrences": 9,
+    "totalOccurrences": 15,
     "examCodes": [
       "1436",
       "1436_1437",
@@ -382,42 +410,42 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 1,
     "rank": 1
   },
-  "ch3-q12": {
-    "questionId": "ch3-q12",
-    "chapterId": 3,
+  "ch12-q06": {
+    "questionId": "ch12-q06",
+    "chapterId": 12,
     "distinctExams": 7,
     "totalOccurrences": 8,
     "examCodes": [
       "1436",
-      "1436_1437",
       "taj_old",
       "taj_2020",
       "1444_t2",
       "1444_t3",
+      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 1,
     "rank": 2
   },
-  "ch11-q02": {
-    "questionId": "ch11-q02",
-    "chapterId": 11,
+  "ch1-q13": {
+    "questionId": "ch1-q13",
+    "chapterId": 1,
     "distinctExams": 6,
-    "totalOccurrences": 12,
+    "totalOccurrences": 9,
     "examCodes": [
+      "1436",
       "1436_1437",
       "taj_old",
       "taj_2020",
-      "1444_t2",
       "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 1,
     "rank": 3
   },
-  "ch3-q09": {
-    "questionId": "ch3-q09",
-    "chapterId": 3,
+  "ch7-q09": {
+    "questionId": "ch7-q09",
+    "chapterId": 7,
     "distinctExams": 6,
     "totalOccurrences": 8,
     "examCodes": [
@@ -431,21 +459,37 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 1,
     "rank": 4
   },
-  "ch1-q05": {
-    "questionId": "ch1-q05",
-    "chapterId": 1,
+  "ch9-q10": {
+    "questionId": "ch9-q10",
+    "chapterId": 9,
     "distinctExams": 6,
-    "totalOccurrences": 7,
+    "totalOccurrences": 8,
     "examCodes": [
       "1436",
       "taj_old",
       "taj_2020",
+      "1444_t3",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 5
+  },
+  "ch2-q12": {
+    "questionId": "ch2-q12",
+    "chapterId": 2,
+    "distinctExams": 6,
+    "totalOccurrences": 7,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
       "1444_t2",
       "1444_t3",
       "1446_t1"
     ],
     "priorityTier": 1,
-    "rank": 5
+    "rank": 6
   },
   "ch12-q01": {
     "questionId": "ch12-q01",
@@ -461,31 +505,16 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 1,
-    "rank": 6
+    "rank": 7
   },
-  "ch12-q06": {
-    "questionId": "ch12-q06",
-    "chapterId": 12,
+  "ch1-q01": {
+    "questionId": "ch1-q01",
+    "chapterId": 1,
     "distinctExams": 6,
     "totalOccurrences": 6,
     "examCodes": [
       "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1445_t1",
-      "1446_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 7
-  },
-  "ch12-q02": {
-    "questionId": "ch12-q02",
-    "chapterId": 12,
-    "distinctExams": 5,
-    "totalOccurrences": 13,
-    "examCodes": [
-      "1436",
+      "1436_1437",
       "taj_old",
       "taj_2020",
       "1444_t3",
@@ -494,86 +523,26 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 1,
     "rank": 8
   },
-  "ch9-q05": {
-    "questionId": "ch9-q05",
-    "chapterId": 9,
+  "ch2-q01": {
+    "questionId": "ch2-q01",
+    "chapterId": 2,
     "distinctExams": 5,
-    "totalOccurrences": 11,
+    "totalOccurrences": 10,
     "examCodes": [
       "1436",
+      "1436_1437",
+      "taj_old",
       "taj_2020",
-      "1444_t2",
-      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 1,
     "rank": 9
   },
-  "ch9-q10": {
-    "questionId": "ch9-q10",
-    "chapterId": 9,
-    "distinctExams": 5,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1446_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 10
-  },
-  "ch1-q13": {
-    "questionId": "ch1-q13",
-    "chapterId": 1,
+  "ch3-q09": {
+    "questionId": "ch3-q09",
+    "chapterId": 3,
     "distinctExams": 5,
     "totalOccurrences": 7,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1446_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 11
-  },
-  "ch11-q04": {
-    "questionId": "ch11-q04",
-    "chapterId": 11,
-    "distinctExams": 5,
-    "totalOccurrences": 7,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_2020",
-      "1444_t2",
-      "1444_t3"
-    ],
-    "priorityTier": 1,
-    "rank": 12
-  },
-  "ch4-q17": {
-    "questionId": "ch4-q17",
-    "chapterId": 4,
-    "distinctExams": 5,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t2"
-    ],
-    "priorityTier": 1,
-    "rank": 15
-  },
-  "ch6-q10": {
-    "questionId": "ch6-q10",
-    "chapterId": 6,
-    "distinctExams": 5,
-    "totalOccurrences": 6,
     "examCodes": [
       "1436",
       "taj_old",
@@ -582,7 +551,82 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 1,
+    "rank": 10
+  },
+  "ch7-q01": {
+    "questionId": "ch7-q01",
+    "chapterId": 7,
+    "distinctExams": 5,
+    "totalOccurrences": 7,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 11
+  },
+  "ch1-q11": {
+    "questionId": "ch1-q11",
+    "chapterId": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t2",
+      "1445_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 12
+  },
+  "ch3-q07": {
+    "questionId": "ch3-q07",
+    "chapterId": 3,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436_1437",
+      "taj_2020",
+      "1444_t2",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
     "rank": 13
+  },
+  "ch3-q12": {
+    "questionId": "ch3-q12",
+    "chapterId": 3,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 14
+  },
+  "ch9-q12": {
+    "questionId": "ch9-q12",
+    "chapterId": 9,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "priorityTier": 1,
+    "rank": 16
   },
   "ch11-q01": {
     "questionId": "ch11-q01",
@@ -597,11 +641,56 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 1,
-    "rank": 14
+    "rank": 15
   },
-  "ch1-q01": {
-    "questionId": "ch1-q01",
+  "ch11-q10": {
+    "questionId": "ch11-q10",
+    "chapterId": 11,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "priorityTier": 1,
+    "rank": 17
+  },
+  "ch1-q08": {
+    "questionId": "ch1-q08",
     "chapterId": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436_1437",
+      "taj_2020",
+      "1444_t2",
+      "1444_t3",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 18
+  },
+  "ch4-q09": {
+    "questionId": "ch4-q09",
+    "chapterId": 4,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t3",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 19
+  },
+  "ch4-q17": {
+    "questionId": "ch4-q17",
+    "chapterId": 4,
     "distinctExams": 5,
     "totalOccurrences": 5,
     "examCodes": [
@@ -609,154 +698,115 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1436_1437",
       "taj_old",
       "taj_2020",
-      "1446_t1"
+      "1444_t3"
     ],
     "priorityTier": 1,
-    "rank": 16
+    "rank": 22
   },
-  "ch8-q07": {
-    "questionId": "ch8-q07",
-    "chapterId": 8,
-    "distinctExams": 4,
-    "totalOccurrences": 10,
+  "ch6-q10": {
+    "questionId": "ch6-q10",
+    "chapterId": 6,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
     "examCodes": [
+      "1436",
+      "taj_old",
       "taj_2020",
-      "1444_t2",
       "1444_t3",
       "1446_t1"
     ],
     "priorityTier": 1,
-    "rank": 17
+    "rank": 20
   },
-  "ch1-q14": {
-    "questionId": "ch1-q14",
-    "chapterId": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 8,
+  "ch12-q08": {
+    "questionId": "ch12-q08",
+    "chapterId": 12,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
     "examCodes": [
+      "1436",
       "1436_1437",
+      "taj_old",
       "taj_2020",
-      "1444_t2",
       "1444_t3"
     ],
     "priorityTier": 1,
-    "rank": 20
+    "rank": 21
+  },
+  "ch12-q15": {
+    "questionId": "ch12-q15",
+    "chapterId": 12,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "priorityTier": 1,
+    "rank": 23
   },
   "ch3-q05": {
     "questionId": "ch3-q05",
     "chapterId": 3,
     "distinctExams": 4,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 18
-  },
-  "ch12-q04": {
-    "questionId": "ch12-q04",
-    "chapterId": 12,
-    "distinctExams": 4,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t2"
-    ],
-    "priorityTier": 1,
-    "rank": 19
-  },
-  "ch3-q07": {
-    "questionId": "ch3-q07",
-    "chapterId": 3,
-    "distinctExams": 4,
     "totalOccurrences": 7,
     "examCodes": [
-      "1436_1437",
       "taj_2020",
-      "1444_t2",
+      "1444_t3",
+      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 1,
-    "rank": 21
+    "rank": 24
+  },
+  "ch11-q16": {
+    "questionId": "ch11-q16",
+    "chapterId": 11,
+    "distinctExams": 4,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 25
   },
   "ch4-q14": {
     "questionId": "ch4-q14",
     "chapterId": 4,
     "distinctExams": 4,
-    "totalOccurrences": 7,
+    "totalOccurrences": 5,
     "examCodes": [
-      "1436",
       "taj_2020",
+      "1444_t2",
       "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 1,
-    "rank": 22
-  },
-  "ch1-q11": {
-    "questionId": "ch1-q11",
-    "chapterId": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1445_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 23
-  },
-  "ch9-q13": {
-    "questionId": "ch9-q13",
-    "chapterId": 9,
-    "distinctExams": 4,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t3"
-    ],
-    "priorityTier": 1,
-    "rank": 24
-  },
-  "ch3-q01": {
-    "questionId": "ch3-q01",
-    "chapterId": 3,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t3"
-    ],
-    "priorityTier": 1,
-    "rank": 25
-  },
-  "ch3-q15": {
-    "questionId": "ch3-q15",
-    "chapterId": 3,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t2"
-    ],
-    "priorityTier": 1,
     "rank": 26
   },
-  "ch6-q09": {
-    "questionId": "ch6-q09",
-    "chapterId": 6,
+  "ch5-q13": {
+    "questionId": "ch5-q13",
+    "chapterId": 5,
+    "distinctExams": 4,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020"
+    ],
+    "priorityTier": 1,
+    "rank": 28
+  },
+  "ch8-q07": {
+    "questionId": "ch8-q07",
+    "chapterId": 8,
     "distinctExams": 4,
     "totalOccurrences": 5,
     "examCodes": [
@@ -768,259 +818,220 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 1,
     "rank": 27
   },
-  "ch7-q01": {
-    "questionId": "ch7-q01",
-    "chapterId": 7,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1446_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 28
-  },
-  "ch8-q03": {
-    "questionId": "ch8-q03",
-    "chapterId": 8,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1446_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 29
-  },
-  "ch9-q12": {
-    "questionId": "ch9-q12",
+  "ch9-q02": {
+    "questionId": "ch9-q02",
     "chapterId": 9,
     "distinctExams": 4,
     "totalOccurrences": 5,
     "examCodes": [
+      "1436",
       "1436_1437",
       "taj_old",
-      "taj_2020",
-      "1444_t3"
+      "1444_t2"
     ],
     "priorityTier": 1,
-    "rank": 30
+    "rank": 29
   },
-  "ch12-q03": {
-    "questionId": "ch12-q03",
-    "chapterId": 12,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1444_t3",
-      "1445_t1"
-    ],
-    "priorityTier": 1,
-    "rank": 31
-  },
-  "ch5-q12": {
-    "questionId": "ch5-q12",
-    "chapterId": 5,
+  "ch1-q05": {
+    "questionId": "ch1-q05",
+    "chapterId": 1,
     "distinctExams": 4,
     "totalOccurrences": 4,
     "examCodes": [
       "1436",
+      "taj_old",
       "taj_2020",
-      "1445_t1",
+      "1446_t1"
+    ],
+    "priorityTier": 1,
+    "rank": 30
+  },
+  "ch3-q15": {
+    "questionId": "ch3-q15",
+    "chapterId": 3,
+    "distinctExams": 4,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t2"
+    ],
+    "priorityTier": 1,
+    "rank": 31
+  },
+  "ch6-q09": {
+    "questionId": "ch6-q09",
+    "chapterId": 6,
+    "distinctExams": 4,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1444_t3",
       "1446_t1"
     ],
     "priorityTier": 1,
     "rank": 32
   },
-  "ch7-q09": {
-    "questionId": "ch7-q09",
-    "chapterId": 7,
+  "ch8-q05": {
+    "questionId": "ch8-q05",
+    "chapterId": 8,
     "distinctExams": 4,
     "totalOccurrences": 4,
     "examCodes": [
-      "taj_old",
       "taj_2020",
       "1444_t2",
+      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 1,
     "rank": 33
   },
-  "ch12-q15": {
-    "questionId": "ch12-q15",
-    "chapterId": 12,
+  "ch11-q02": {
+    "questionId": "ch11-q02",
+    "chapterId": 11,
     "distinctExams": 4,
     "totalOccurrences": 4,
     "examCodes": [
-      "1436",
       "1436_1437",
-      "taj_old",
-      "1444_t3"
+      "taj_2020",
+      "1444_t2",
+      "1446_t1"
     ],
     "priorityTier": 1,
     "rank": 34
   },
-  "ch12-q18": {
-    "questionId": "ch12-q18",
+  "ch12-q04": {
+    "questionId": "ch12-q04",
     "chapterId": 12,
-    "distinctExams": 3,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "taj_2020",
-      "1444_t3",
-      "1445_t1"
-    ],
-    "priorityTier": 2,
-    "rank": 35
-  },
-  "ch2-q09": {
-    "questionId": "ch2-q09",
-    "chapterId": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1445_t1"
-    ],
-    "priorityTier": 2,
-    "rank": 36
-  },
-  "ch5-q13": {
-    "questionId": "ch5-q13",
-    "chapterId": 5,
-    "distinctExams": 3,
-    "totalOccurrences": 5,
+    "distinctExams": 4,
+    "totalOccurrences": 4,
     "examCodes": [
       "1436_1437",
+      "taj_old",
       "taj_2020",
-      "1445_t1"
+      "1444_t2"
     ],
-    "priorityTier": 2,
-    "rank": 39
+    "priorityTier": 1,
+    "rank": 35
   },
   "ch8-q04": {
     "questionId": "ch8-q04",
     "chapterId": 8,
     "distinctExams": 3,
-    "totalOccurrences": 5,
+    "totalOccurrences": 8,
     "examCodes": [
       "taj_2020",
       "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 37
+    "rank": 36
   },
-  "ch11-q05": {
-    "questionId": "ch11-q05",
-    "chapterId": 11,
+  "ch12-q13": {
+    "questionId": "ch12-q13",
+    "chapterId": 12,
     "distinctExams": 3,
-    "totalOccurrences": 5,
+    "totalOccurrences": 7,
     "examCodes": [
       "1436_1437",
-      "1444_t2",
+      "taj_2020",
+      "1445_t1"
+    ],
+    "priorityTier": 2,
+    "rank": 37
+  },
+  "ch9-q05": {
+    "questionId": "ch9-q05",
+    "chapterId": 9,
+    "distinctExams": 3,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "taj_2020",
+      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 2,
     "rank": 38
   },
-  "ch11-q10": {
-    "questionId": "ch11-q10",
-    "chapterId": 11,
+  "ch3-q03": {
+    "questionId": "ch3-q03",
+    "chapterId": 3,
     "distinctExams": 3,
     "totalOccurrences": 5,
     "examCodes": [
-      "1436",
-      "taj_old",
-      "1444_t2"
+      "1436_1437",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 39
+  },
+  "ch1-q14": {
+    "questionId": "ch1-q14",
+    "chapterId": 1,
+    "distinctExams": 3,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 47
+  },
+  "ch5-q11": {
+    "questionId": "ch5-q11",
+    "chapterId": 5,
+    "distinctExams": 3,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "taj_2020",
+      "1445_t1",
+      "1446_t1"
     ],
     "priorityTier": 2,
     "rank": 40
   },
-  "ch11-q16": {
-    "questionId": "ch11-q16",
-    "chapterId": 11,
+  "ch5-q15": {
+    "questionId": "ch5-q15",
+    "chapterId": 5,
     "distinctExams": 3,
-    "totalOccurrences": 5,
+    "totalOccurrences": 4,
     "examCodes": [
-      "1436",
-      "taj_old",
+      "taj_2020",
+      "1444_t3",
       "1445_t1"
     ],
     "priorityTier": 2,
     "rank": 41
   },
-  "ch2-q01": {
-    "questionId": "ch2-q01",
-    "chapterId": 2,
+  "ch6-q01": {
+    "questionId": "ch6-q01",
+    "chapterId": 6,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
-      "taj_old",
       "taj_2020",
+      "1444_t3",
       "1446_t1"
     ],
     "priorityTier": 2,
     "rank": 42
   },
-  "ch3-q11": {
-    "questionId": "ch3-q11",
-    "chapterId": 3,
-    "distinctExams": 3,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1436_1437",
-      "1444_t3",
-      "1445_t1"
-    ],
-    "priorityTier": 2,
-    "rank": 47
-  },
-  "ch5-q19": {
-    "questionId": "ch5-q19",
-    "chapterId": 5,
-    "distinctExams": 3,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1444_t3"
-    ],
-    "priorityTier": 2,
-    "rank": 43
-  },
-  "ch6-q03": {
-    "questionId": "ch6-q03",
-    "chapterId": 6,
-    "distinctExams": 3,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "taj_2020",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "priorityTier": 2,
-    "rank": 48
-  },
-  "ch6-q14": {
-    "questionId": "ch6-q14",
-    "chapterId": 6,
+  "ch7-q02": {
+    "questionId": "ch7-q02",
+    "chapterId": 7,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
       "taj_old",
-      "1444_t2",
-      "1444_t3"
+      "1445_t1",
+      "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 44
+    "rank": 43
   },
   "ch8-q02": {
     "questionId": "ch8-q02",
@@ -1033,49 +1044,49 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 45
+    "rank": 44
   },
-  "ch9-q02": {
-    "questionId": "ch9-q02",
-    "chapterId": 9,
+  "ch11-q05": {
+    "questionId": "ch11-q05",
+    "chapterId": 11,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
       "1436_1437",
-      "taj_old",
-      "1444_t3"
+      "1444_t2",
+      "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 49
+    "rank": 45
   },
-  "ch10-q04": {
-    "questionId": "ch10-q04",
-    "chapterId": 10,
+  "ch12-q18": {
+    "questionId": "ch12-q18",
+    "chapterId": 12,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020"
+      "taj_2020",
+      "1444_t3",
+      "1445_t1"
     ],
     "priorityTier": 2,
     "rank": 46
   },
-  "ch1-q08": {
-    "questionId": "ch1-q08",
+  "ch1-q15": {
+    "questionId": "ch1-q15",
     "chapterId": 1,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1446_t1"
+      "taj_old",
+      "1444_t3",
+      "1445_t1"
     ],
     "priorityTier": 2,
-    "rank": 50
+    "rank": 48
   },
-  "ch2-q16": {
-    "questionId": "ch2-q16",
+  "ch2-q07": {
+    "questionId": "ch2-q07",
     "chapterId": 2,
     "distinctExams": 3,
     "totalOccurrences": 3,
@@ -1085,7 +1096,20 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 56
+    "rank": 49
+  },
+  "ch2-q09": {
+    "questionId": "ch2-q09",
+    "chapterId": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_old",
+      "taj_2020",
+      "1445_t1"
+    ],
+    "priorityTier": 2,
+    "rank": 50
   },
   "ch3-q16": {
     "questionId": "ch3-q16",
@@ -1095,19 +1119,19 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "examCodes": [
       "1436_1437",
       "taj_2020",
-      "1444_t3"
+      "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 57
+    "rank": 62
   },
-  "ch4-q09": {
-    "questionId": "ch4-q09",
+  "ch4-q05": {
+    "questionId": "ch4-q05",
     "chapterId": 4,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
       "taj_2020",
-      "1444_t3",
+      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 2,
@@ -1126,31 +1150,122 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 2,
     "rank": 52
   },
-  "ch5-q17": {
-    "questionId": "ch5-q17",
+  "ch5-q12": {
+    "questionId": "ch5-q12",
     "chapterId": 5,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
+      "1436",
       "taj_2020",
-      "1444_t3",
-      "1446_t1"
+      "1444_t2"
     ],
     "priorityTier": 2,
     "rank": 53
   },
-  "ch7-q02": {
-    "questionId": "ch7-q02",
+  "ch6-q14": {
+    "questionId": "ch6-q14",
+    "chapterId": 6,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 54
+  },
+  "ch7-q06": {
+    "questionId": "ch7-q06",
     "chapterId": 7,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
-      "1444_t2",
       "1444_t3",
+      "1445_t1",
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 54
+    "rank": 55
+  },
+  "ch8-q03": {
+    "questionId": "ch8-q03",
+    "chapterId": 8,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1446_t1"
+    ],
+    "priorityTier": 2,
+    "rank": 56
+  },
+  "ch9-q04": {
+    "questionId": "ch9-q04",
+    "chapterId": 9,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1444_t2"
+    ],
+    "priorityTier": 2,
+    "rank": 63
+  },
+  "ch9-q06": {
+    "questionId": "ch9-q06",
+    "chapterId": 9,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1446_t1"
+    ],
+    "priorityTier": 2,
+    "rank": 57
+  },
+  "ch11-q03": {
+    "questionId": "ch11-q03",
+    "chapterId": 11,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old"
+    ],
+    "priorityTier": 2,
+    "rank": 58
+  },
+  "ch11-q09": {
+    "questionId": "ch11-q09",
+    "chapterId": 11,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 59
+  },
+  "ch12-q12": {
+    "questionId": "ch12-q12",
+    "chapterId": 12,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_2020",
+      "1445_t1"
+    ],
+    "priorityTier": 2,
+    "rank": 60
   },
   "ch12-q16": {
     "questionId": "ch12-q16",
@@ -1163,35 +1278,23 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 55
+    "rank": 61
   },
-  "ch12-q13": {
-    "questionId": "ch12-q13",
-    "chapterId": 12,
+  "ch5-q09": {
+    "questionId": "ch5-q09",
+    "chapterId": 5,
     "distinctExams": 2,
-    "totalOccurrences": 6,
+    "totalOccurrences": 4,
     "examCodes": [
-      "1436_1437",
+      "taj_old",
       "taj_2020"
     ],
     "priorityTier": 2,
-    "rank": 58
+    "rank": 64
   },
-  "ch6-q05": {
-    "questionId": "ch6-q05",
-    "chapterId": 6,
-    "distinctExams": 2,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436_1437",
-      "1444_t2"
-    ],
-    "priorityTier": 2,
-    "rank": 59
-  },
-  "ch2-q10": {
-    "questionId": "ch2-q10",
-    "chapterId": 2,
+  "ch8-q06": {
+    "questionId": "ch8-q06",
+    "chapterId": 8,
     "distinctExams": 2,
     "totalOccurrences": 4,
     "examCodes": [
@@ -1199,67 +1302,67 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 62
+    "rank": 65
   },
-  "ch3-q03": {
-    "questionId": "ch3-q03",
+  "ch3-q01": {
+    "questionId": "ch3-q01",
     "chapterId": 3,
-    "distinctExams": 2,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020"
-    ],
-    "priorityTier": 2,
-    "rank": 60
-  },
-  "ch3-q04": {
-    "questionId": "ch3-q04",
-    "chapterId": 3,
-    "distinctExams": 2,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1444_t2",
-      "1444_t3"
-    ],
-    "priorityTier": 2,
-    "rank": 63
-  },
-  "ch5-q06": {
-    "questionId": "ch5-q06",
-    "chapterId": 5,
-    "distinctExams": 2,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1436",
-      "taj_old"
-    ],
-    "priorityTier": 2,
-    "rank": 61
-  },
-  "ch2-q06": {
-    "questionId": "ch2-q06",
-    "chapterId": 2,
     "distinctExams": 2,
     "totalOccurrences": 3,
     "examCodes": [
-      "taj_old",
-      "1444_t2"
+      "taj_2020",
+      "1445_t1"
     ],
     "priorityTier": 2,
     "rank": 66
   },
-  "ch5-q03": {
-    "questionId": "ch5-q03",
+  "ch3-q11": {
+    "questionId": "ch3-q11",
+    "chapterId": 3,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436_1437",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 72
+  },
+  "ch4-q06": {
+    "questionId": "ch4-q06",
+    "chapterId": 4,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 67
+  },
+  "ch5-q02": {
+    "questionId": "ch5-q02",
     "chapterId": 5,
     "distinctExams": 2,
     "totalOccurrences": 3,
     "examCodes": [
       "taj_2020",
-      "1444_t2"
+      "1445_t1"
     ],
     "priorityTier": 2,
-    "rank": 64
+    "rank": 68
+  },
+  "ch5-q05": {
+    "questionId": "ch5-q05",
+    "chapterId": 5,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t3"
+    ],
+    "priorityTier": 2,
+    "rank": 69
   },
   "ch8-q01": {
     "questionId": "ch8-q01",
@@ -1271,7 +1374,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 65
+    "rank": 70
   },
   "ch9-q01": {
     "questionId": "ch9-q01",
@@ -1283,10 +1386,22 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 67
+    "rank": 73
   },
-  "ch12-q07": {
-    "questionId": "ch12-q07",
+  "ch10-q10": {
+    "questionId": "ch10-q10",
+    "chapterId": 10,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_old",
+      "taj_2020"
+    ],
+    "priorityTier": 2,
+    "rank": 71
+  },
+  "ch12-q03": {
+    "questionId": "ch12-q03",
     "chapterId": 12,
     "distinctExams": 2,
     "totalOccurrences": 3,
@@ -1295,19 +1410,31 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 68
+    "rank": 74
   },
-  "ch1-q15": {
-    "questionId": "ch1-q15",
-    "chapterId": 1,
+  "ch12-q09": {
+    "questionId": "ch12-q09",
+    "chapterId": 12,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2"
+    ],
+    "priorityTier": 2,
+    "rank": 75
+  },
+  "ch2-q14": {
+    "questionId": "ch2-q14",
+    "chapterId": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_old",
-      "1444_t3"
+      "taj_2020",
+      "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 69
+    "rank": 85
   },
   "ch2-q17": {
     "questionId": "ch2-q17",
@@ -1319,7 +1446,19 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1445_t1"
     ],
     "priorityTier": 2,
-    "rank": 81
+    "rank": 86
+  },
+  "ch3-q06": {
+    "questionId": "ch3-q06",
+    "chapterId": 3,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "1436_1437",
+      "taj_2020"
+    ],
+    "priorityTier": 2,
+    "rank": 87
   },
   "ch4-q01": {
     "questionId": "ch4-q01",
@@ -1331,11 +1470,35 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 70
+    "rank": 76
   },
-  "ch5-q11": {
-    "questionId": "ch5-q11",
+  "ch5-q03": {
+    "questionId": "ch5-q03",
     "chapterId": 5,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2"
+    ],
+    "priorityTier": 2,
+    "rank": 77
+  },
+  "ch5-q06": {
+    "questionId": "ch5-q06",
+    "chapterId": 5,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "1436",
+      "taj_old"
+    ],
+    "priorityTier": 2,
+    "rank": 78
+  },
+  "ch6-q03": {
+    "questionId": "ch6-q03",
+    "chapterId": 6,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
@@ -1343,31 +1506,19 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t3"
     ],
     "priorityTier": 2,
-    "rank": 71
+    "rank": 88
   },
-  "ch5-q18": {
-    "questionId": "ch5-q18",
-    "chapterId": 5,
+  "ch6-q05": {
+    "questionId": "ch6-q05",
+    "chapterId": 6,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020",
-      "1446_t1"
+      "1436_1437",
+      "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 82
-  },
-  "ch7-q06": {
-    "questionId": "ch7-q06",
-    "chapterId": 7,
-    "distinctExams": 2,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "1445_t1",
-      "1446_t1"
-    ],
-    "priorityTier": 2,
-    "rank": 72
+    "rank": 89
   },
   "ch7-q07": {
     "questionId": "ch7-q07",
@@ -1379,19 +1530,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 73
-  },
-  "ch8-q05": {
-    "questionId": "ch8-q05",
-    "chapterId": 8,
-    "distinctExams": 2,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "taj_2020",
-      "1446_t1"
-    ],
-    "priorityTier": 2,
-    "rank": 74
+    "rank": 79
   },
   "ch8-q08": {
     "questionId": "ch8-q08",
@@ -1403,23 +1542,23 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 75
+    "rank": 80
   },
-  "ch9-q09": {
-    "questionId": "ch9-q09",
+  "ch9-q08": {
+    "questionId": "ch9-q08",
     "chapterId": 9,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020",
-      "1445_t1"
+      "1436_1437",
+      "taj_2020"
     ],
     "priorityTier": 2,
-    "rank": 76
+    "rank": 81
   },
-  "ch10-q10": {
-    "questionId": "ch10-q10",
-    "chapterId": 10,
+  "ch11-q04": {
+    "questionId": "ch11-q04",
+    "chapterId": 11,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
@@ -1427,43 +1566,31 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 2,
-    "rank": 77
+    "rank": 82
   },
-  "ch10-q12": {
-    "questionId": "ch10-q12",
-    "chapterId": 10,
+  "ch11-q07": {
+    "questionId": "ch11-q07",
+    "chapterId": 11,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_old",
+      "1436_1437",
       "taj_2020"
     ],
     "priorityTier": 2,
     "rank": 83
   },
-  "ch11-q09": {
-    "questionId": "ch11-q09",
-    "chapterId": 11,
-    "distinctExams": 2,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "1436",
-      "taj_old"
-    ],
-    "priorityTier": 2,
-    "rank": 78
-  },
-  "ch12-q08": {
-    "questionId": "ch12-q08",
+  "ch12-q07": {
+    "questionId": "ch12-q07",
     "chapterId": 12,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "1436",
-      "taj_2020"
+      "taj_2020",
+      "1444_t2"
     ],
     "priorityTier": 2,
-    "rank": 79
+    "rank": 90
   },
   "ch12-q10": {
     "questionId": "ch12-q10",
@@ -1475,7 +1602,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 2,
-    "rank": 80
+    "rank": 84
   },
   "ch12-q14": {
     "questionId": "ch12-q14",
@@ -1487,51 +1614,19 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1445_t1"
     ],
     "priorityTier": 2,
-    "rank": 84
+    "rank": 91
   },
-  "ch5-q09": {
-    "questionId": "ch5-q09",
-    "chapterId": 5,
-    "distinctExams": 1,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 85
-  },
-  "ch5-q05": {
-    "questionId": "ch5-q05",
-    "chapterId": 5,
-    "distinctExams": 1,
-    "totalOccurrences": 3,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 86
-  },
-  "ch2-q04": {
-    "questionId": "ch2-q04",
-    "chapterId": 2,
-    "distinctExams": 1,
+  "ch12-q20": {
+    "questionId": "ch12-q20",
+    "chapterId": 12,
+    "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020"
+      "taj_2020",
+      "1445_t1"
     ],
-    "priorityTier": 3,
-    "rank": 90
-  },
-  "ch5-q02": {
-    "questionId": "ch5-q02",
-    "chapterId": 5,
-    "distinctExams": 1,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 87
+    "priorityTier": 2,
+    "rank": 92
   },
   "ch5-q10": {
     "questionId": "ch5-q10",
@@ -1542,32 +1637,32 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 91
+    "rank": 96
   },
-  "ch5-q15": {
-    "questionId": "ch5-q15",
+  "ch5-q17": {
+    "questionId": "ch5-q17",
     "chapterId": 5,
     "distinctExams": 1,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020"
+      "1446_t1"
     ],
     "priorityTier": 3,
-    "rank": 88
+    "rank": 93
   },
-  "ch8-q13": {
-    "questionId": "ch8-q13",
-    "chapterId": 8,
+  "ch9-q13": {
+    "questionId": "ch9-q13",
+    "chapterId": 9,
     "distinctExams": 1,
     "totalOccurrences": 2,
     "examCodes": [
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 92
+    "rank": 94
   },
-  "ch10-q01": {
-    "questionId": "ch10-q01",
+  "ch10-q04": {
+    "questionId": "ch10-q04",
     "chapterId": 10,
     "distinctExams": 1,
     "totalOccurrences": 2,
@@ -1575,29 +1670,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 89
-  },
-  "ch12-q09": {
-    "questionId": "ch12-q09",
-    "chapterId": 12,
-    "distinctExams": 1,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 93
-  },
-  "ch1-q02": {
-    "questionId": "ch1-q02",
-    "chapterId": 1,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1444_t3"
-    ],
-    "priorityTier": 3,
-    "rank": 94
+    "rank": 95
   },
   "ch1-q04": {
     "questionId": "ch1-q04",
@@ -1608,7 +1681,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 95
+    "rank": 97
   },
   "ch1-q07": {
     "questionId": "ch1-q07",
@@ -1616,13 +1689,13 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1446_t1"
+      "1444_t2"
     ],
     "priorityTier": 3,
-    "rank": 116
+    "rank": 113
   },
-  "ch1-q09": {
-    "questionId": "ch1-q09",
+  "ch1-q12": {
+    "questionId": "ch1-q12",
     "chapterId": 1,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -1630,18 +1703,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t3"
     ],
     "priorityTier": 3,
-    "rank": 96
-  },
-  "ch1-q17": {
-    "questionId": "ch1-q17",
-    "chapterId": 1,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 117
+    "rank": 114
   },
   "ch1-q20": {
     "questionId": "ch1-q20",
@@ -1652,18 +1714,29 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1446_t1"
     ],
     "priorityTier": 3,
-    "rank": 118
+    "rank": 115
   },
-  "ch1-q21": {
-    "questionId": "ch1-q21",
-    "chapterId": 1,
+  "ch2-q04": {
+    "questionId": "ch2-q04",
+    "chapterId": 2,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1444_t3"
+      "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 119
+    "rank": 116
+  },
+  "ch2-q06": {
+    "questionId": "ch2-q06",
+    "chapterId": 2,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_old"
+    ],
+    "priorityTier": 3,
+    "rank": 117
   },
   "ch2-q08": {
     "questionId": "ch2-q08",
@@ -1674,10 +1747,10 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t2"
     ],
     "priorityTier": 3,
-    "rank": 97
+    "rank": 98
   },
-  "ch2-q14": {
-    "questionId": "ch2-q14",
+  "ch2-q10": {
+    "questionId": "ch2-q10",
     "chapterId": 2,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -1685,15 +1758,48 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 120
+    "rank": 118
   },
-  "ch2-q19": {
-    "questionId": "ch2-q19",
+  "ch2-q16": {
+    "questionId": "ch2-q16",
     "chapterId": 2,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_old"
+      "1444_t2"
+    ],
+    "priorityTier": 3,
+    "rank": 119
+  },
+  "ch2-q18": {
+    "questionId": "ch2-q18",
+    "chapterId": 2,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1436_1437"
+    ],
+    "priorityTier": 3,
+    "rank": 120
+  },
+  "ch3-q02": {
+    "questionId": "ch3-q02",
+    "chapterId": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1444_t3"
+    ],
+    "priorityTier": 3,
+    "rank": 99
+  },
+  "ch3-q04": {
+    "questionId": "ch3-q04",
+    "chapterId": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1444_t2"
     ],
     "priorityTier": 3,
     "rank": 121
@@ -1707,7 +1813,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 98
+    "rank": 100
   },
   "ch3-q17": {
     "questionId": "ch3-q17",
@@ -1720,52 +1826,19 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 3,
     "rank": 122
   },
-  "ch4-q02": {
-    "questionId": "ch4-q02",
-    "chapterId": 4,
+  "ch3-q18": {
+    "questionId": "ch3-q18",
+    "chapterId": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 99
-  },
-  "ch4-q03": {
-    "questionId": "ch4-q03",
-    "chapterId": 4,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_old"
-    ],
-    "priorityTier": 3,
     "rank": 123
   },
-  "ch4-q04": {
-    "questionId": "ch4-q04",
-    "chapterId": 4,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_old"
-    ],
-    "priorityTier": 3,
-    "rank": 124
-  },
-  "ch4-q05": {
-    "questionId": "ch4-q05",
-    "chapterId": 4,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1446_t1"
-    ],
-    "priorityTier": 3,
-    "rank": 100
-  },
-  "ch4-q06": {
-    "questionId": "ch4-q06",
+  "ch4-q02": {
+    "questionId": "ch4-q02",
     "chapterId": 4,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -1784,15 +1857,26 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 125
+    "rank": 124
   },
-  "ch4-q10": {
-    "questionId": "ch4-q10",
+  "ch4-q08": {
+    "questionId": "ch4-q08",
     "chapterId": 4,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_old"
+      "1444_t2"
+    ],
+    "priorityTier": 3,
+    "rank": 125
+  },
+  "ch4-q13": {
+    "questionId": "ch4-q13",
+    "chapterId": 4,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
     ],
     "priorityTier": 3,
     "rank": 102
@@ -1808,6 +1892,28 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 3,
     "rank": 126
   },
+  "ch4-q19": {
+    "questionId": "ch4-q19",
+    "chapterId": 4,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "priorityTier": 3,
+    "rank": 127
+  },
+  "ch5-q07": {
+    "questionId": "ch5-q07",
+    "chapterId": 5,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1445_t1"
+    ],
+    "priorityTier": 3,
+    "rank": 103
+  },
   "ch5-q14": {
     "questionId": "ch5-q14",
     "chapterId": 5,
@@ -1817,10 +1923,21 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 103
+    "rank": 104
   },
-  "ch5-q21": {
-    "questionId": "ch5-q21",
+  "ch5-q18": {
+    "questionId": "ch5-q18",
+    "chapterId": 5,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "priorityTier": 3,
+    "rank": 128
+  },
+  "ch5-q20": {
+    "questionId": "ch5-q20",
     "chapterId": 5,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -1828,29 +1945,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t3"
     ],
     "priorityTier": 3,
-    "rank": 127
-  },
-  "ch6-q01": {
-    "questionId": "ch6-q01",
-    "chapterId": 6,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 104
-  },
-  "ch6-q02": {
-    "questionId": "ch6-q02",
-    "chapterId": 6,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 105
+    "rank": 129
   },
   "ch6-q06": {
     "questionId": "ch6-q06",
@@ -1861,7 +1956,18 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 106
+    "rank": 105
+  },
+  "ch6-q07": {
+    "questionId": "ch6-q07",
+    "chapterId": 6,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "priorityTier": 3,
+    "rank": 130
   },
   "ch6-q12": {
     "questionId": "ch6-q12",
@@ -1869,10 +1975,10 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1444_t3"
+      "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 107
+    "rank": 106
   },
   "ch6-q17": {
     "questionId": "ch6-q17",
@@ -1883,21 +1989,21 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 128
+    "rank": 131
   },
-  "ch7-q05": {
-    "questionId": "ch7-q05",
+  "ch7-q03": {
+    "questionId": "ch7-q03",
     "chapterId": 7,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1436"
+      "1445_t1"
     ],
     "priorityTier": 3,
-    "rank": 108
+    "rank": 107
   },
-  "ch7-q08": {
-    "questionId": "ch7-q08",
+  "ch7-q04": {
+    "questionId": "ch7-q04",
     "chapterId": 7,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -1905,76 +2011,76 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1444_t3"
     ],
     "priorityTier": 3,
-    "rank": 109
+    "rank": 132
   },
-  "ch8-q06": {
-    "questionId": "ch8-q06",
-    "chapterId": 8,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "priorityTier": 3,
-    "rank": 110
-  },
-  "ch8-q09": {
-    "questionId": "ch8-q09",
-    "chapterId": 8,
+  "ch7-q11": {
+    "questionId": "ch7-q11",
+    "chapterId": 7,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
       "1444_t2"
     ],
     "priorityTier": 3,
-    "rank": 129
+    "rank": 133
   },
-  "ch9-q04": {
-    "questionId": "ch9-q04",
-    "chapterId": 9,
+  "ch7-q18": {
+    "questionId": "ch7-q18",
+    "chapterId": 7,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_old"
+      "1445_t1"
     ],
     "priorityTier": 3,
-    "rank": 130
+    "rank": 134
   },
-  "ch9-q06": {
-    "questionId": "ch9-q06",
-    "chapterId": 9,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1446_t1"
-    ],
-    "priorityTier": 3,
-    "rank": 111
-  },
-  "ch9-q08": {
-    "questionId": "ch9-q08",
-    "chapterId": 9,
+  "ch8-q13": {
+    "questionId": "ch8-q13",
+    "chapterId": 8,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 112
+    "rank": 135
   },
-  "ch9-q17": {
-    "questionId": "ch9-q17",
+  "ch9-q03": {
+    "questionId": "ch9-q03",
     "chapterId": 9,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1436"
+      "1444_t3"
     ],
     "priorityTier": 3,
-    "rank": 131
+    "rank": 108
   },
-  "ch10-q08": {
-    "questionId": "ch10-q08",
+  "ch9-q07": {
+    "questionId": "ch9-q07",
+    "chapterId": 9,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1445_t1"
+    ],
+    "priorityTier": 3,
+    "rank": 136
+  },
+  "ch9-q09": {
+    "questionId": "ch9-q09",
+    "chapterId": 9,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1444_t2"
+    ],
+    "priorityTier": 3,
+    "rank": 109
+  },
+  "ch10-q01": {
+    "questionId": "ch10-q01",
     "chapterId": 10,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -1982,7 +2088,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 132
+    "rank": 110
   },
   "ch10-q09": {
     "questionId": "ch10-q09",
@@ -1993,7 +2099,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 133
+    "rank": 137
   },
   "ch10-q11": {
     "questionId": "ch10-q11",
@@ -2004,7 +2110,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 134
+    "rank": 138
   },
   "ch10-q16": {
     "questionId": "ch10-q16",
@@ -2015,18 +2121,18 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 135
+    "rank": 139
   },
-  "ch11-q07": {
-    "questionId": "ch11-q07",
+  "ch11-q06": {
+    "questionId": "ch11-q06",
     "chapterId": 11,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1436_1437"
+      "1444_t3"
     ],
     "priorityTier": 3,
-    "rank": 113
+    "rank": 111
   },
   "ch11-q08": {
     "questionId": "ch11-q08",
@@ -2034,21 +2140,10 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_2020"
+      "1436_1437"
     ],
     "priorityTier": 3,
-    "rank": 114
-  },
-  "ch11-q13": {
-    "questionId": "ch11-q13",
-    "chapterId": 11,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1444_t2"
-    ],
-    "priorityTier": 3,
-    "rank": 136
+    "rank": 112
   },
   "ch11-q14": {
     "questionId": "ch11-q14",
@@ -2059,18 +2154,7 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "taj_2020"
     ],
     "priorityTier": 3,
-    "rank": 137
-  },
-  "ch12-q12": {
-    "questionId": "ch12-q12",
-    "chapterId": 12,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1445_t1"
-    ],
-    "priorityTier": 3,
-    "rank": 115
+    "rank": 140
   },
   "ch12-q17": {
     "questionId": "ch12-q17",
@@ -2081,18 +2165,16 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
       "1445_t1"
     ],
     "priorityTier": 3,
-    "rank": 138
+    "rank": 141
   },
-  "ch12-q20": {
-    "questionId": "ch12-q20",
-    "chapterId": 12,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1444_t3"
-    ],
-    "priorityTier": 3,
-    "rank": 139
+  "ch1-q02": {
+    "questionId": "ch1-q02",
+    "chapterId": 1,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
   },
   "ch1-q03": {
     "questionId": "ch1-q03",
@@ -2112,6 +2194,15 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
+  "ch1-q09": {
+    "questionId": "ch1-q09",
+    "chapterId": 1,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
   "ch1-q10": {
     "questionId": "ch1-q10",
     "chapterId": 1,
@@ -2121,8 +2212,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch1-q12": {
-    "questionId": "ch1-q12",
+  "ch1-q16": {
+    "questionId": "ch1-q16",
     "chapterId": 1,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2130,8 +2221,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch1-q16": {
-    "questionId": "ch1-q16",
+  "ch1-q17": {
+    "questionId": "ch1-q17",
     "chapterId": 1,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2150,6 +2241,15 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   },
   "ch1-q19": {
     "questionId": "ch1-q19",
+    "chapterId": 1,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch1-q21": {
+    "questionId": "ch1-q21",
     "chapterId": 1,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2193,15 +2293,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch2-q07": {
-    "questionId": "ch2-q07",
-    "chapterId": 2,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
   "ch2-q11": {
     "questionId": "ch2-q11",
     "chapterId": 2,
@@ -2229,8 +2320,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch2-q18": {
-    "questionId": "ch2-q18",
+  "ch2-q19": {
+    "questionId": "ch2-q19",
     "chapterId": 2,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2241,24 +2332,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   "ch2-q20": {
     "questionId": "ch2-q20",
     "chapterId": 2,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch3-q02": {
-    "questionId": "ch3-q02",
-    "chapterId": 3,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch3-q06": {
-    "questionId": "ch3-q06",
-    "chapterId": 3,
     "distinctExams": 0,
     "totalOccurrences": 0,
     "examCodes": [],
@@ -2292,15 +2365,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch3-q18": {
-    "questionId": "ch3-q18",
-    "chapterId": 3,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
   "ch3-q19": {
     "questionId": "ch3-q19",
     "chapterId": 3,
@@ -2319,8 +2383,26 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch4-q08": {
-    "questionId": "ch4-q08",
+  "ch4-q03": {
+    "questionId": "ch4-q03",
+    "chapterId": 4,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch4-q04": {
+    "questionId": "ch4-q04",
+    "chapterId": 4,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch4-q10": {
+    "questionId": "ch4-q10",
     "chapterId": 4,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2330,15 +2412,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   },
   "ch4-q11": {
     "questionId": "ch4-q11",
-    "chapterId": 4,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch4-q13": {
-    "questionId": "ch4-q13",
     "chapterId": 4,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2357,15 +2430,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   },
   "ch4-q18": {
     "questionId": "ch4-q18",
-    "chapterId": 4,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch4-q19": {
-    "questionId": "ch4-q19",
     "chapterId": 4,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2418,15 +2482,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch5-q07": {
-    "questionId": "ch5-q07",
-    "chapterId": 5,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
   "ch5-q08": {
     "questionId": "ch5-q08",
     "chapterId": 5,
@@ -2445,8 +2500,17 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch5-q20": {
-    "questionId": "ch5-q20",
+  "ch5-q19": {
+    "questionId": "ch5-q19",
+    "chapterId": 5,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch5-q21": {
+    "questionId": "ch5-q21",
     "chapterId": 5,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2463,8 +2527,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch6-q04": {
-    "questionId": "ch6-q04",
+  "ch6-q02": {
+    "questionId": "ch6-q02",
     "chapterId": 6,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2472,8 +2536,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch6-q07": {
-    "questionId": "ch6-q07",
+  "ch6-q04": {
+    "questionId": "ch6-q04",
     "chapterId": 6,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2535,8 +2599,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch7-q03": {
-    "questionId": "ch7-q03",
+  "ch7-q05": {
+    "questionId": "ch7-q05",
     "chapterId": 7,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2544,8 +2608,8 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch7-q04": {
-    "questionId": "ch7-q04",
+  "ch7-q08": {
+    "questionId": "ch7-q08",
     "chapterId": 7,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2555,15 +2619,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   },
   "ch7-q10": {
     "questionId": "ch7-q10",
-    "chapterId": 7,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch7-q11": {
-    "questionId": "ch7-q11",
     "chapterId": 7,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2625,9 +2680,9 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch7-q18": {
-    "questionId": "ch7-q18",
-    "chapterId": 7,
+  "ch8-q09": {
+    "questionId": "ch8-q09",
+    "chapterId": 8,
     "distinctExams": 0,
     "totalOccurrences": 0,
     "examCodes": [],
@@ -2688,24 +2743,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch9-q03": {
-    "questionId": "ch9-q03",
-    "chapterId": 9,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch9-q07": {
-    "questionId": "ch9-q07",
-    "chapterId": 9,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
   "ch9-q11": {
     "questionId": "ch9-q11",
     "chapterId": 9,
@@ -2735,6 +2772,15 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   },
   "ch9-q16": {
     "questionId": "ch9-q16",
+    "chapterId": 9,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch9-q17": {
+    "questionId": "ch9-q17",
     "chapterId": 9,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2796,6 +2842,24 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
+  "ch10-q08": {
+    "questionId": "ch10-q08",
+    "chapterId": 10,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch10-q12": {
+    "questionId": "ch10-q12",
+    "chapterId": 10,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
   "ch10-q13": {
     "questionId": "ch10-q13",
     "chapterId": 10,
@@ -2841,24 +2905,6 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
     "priorityTier": 4,
     "rank": null
   },
-  "ch11-q03": {
-    "questionId": "ch11-q03",
-    "chapterId": 11,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
-  "ch11-q06": {
-    "questionId": "ch11-q06",
-    "chapterId": 11,
-    "distinctExams": 0,
-    "totalOccurrences": 0,
-    "examCodes": [],
-    "priorityTier": 4,
-    "rank": null
-  },
   "ch11-q11": {
     "questionId": "ch11-q11",
     "chapterId": 11,
@@ -2870,6 +2916,15 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
   },
   "ch11-q12": {
     "questionId": "ch11-q12",
+    "chapterId": 11,
+    "distinctExams": 0,
+    "totalOccurrences": 0,
+    "examCodes": [],
+    "priorityTier": 4,
+    "rank": null
+  },
+  "ch11-q13": {
+    "questionId": "ch11-q13",
     "chapterId": 11,
     "distinctExams": 0,
     "totalOccurrences": 0,
@@ -2935,18 +2990,129 @@ export const QUESTION_FREQUENCY_MAP: Record<string, QuestionFrequencyInfo> = {
 
 export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
   {
-    "id": "hl-ch2-q12",
-    "chapterId": 2,
-    "questionId": "ch2-q12",
-    "label": "اذكر الوسائل الست لعلاج مشكلة البطالة",
+    "id": "hl-ch12-q02",
+    "chapterId": 12,
+    "questionId": "ch12-q02",
+    "label": "ينقسم الفساد الإداري إلى أربع مجموعات رئيسة",
     "priorityTier": 1,
     "distinctExams": 7,
+    "totalOccurrences": 15,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t2",
+      "1444_t3",
+      "1446_t1"
+    ],
+    "patterns": [
+      "الانحرافات التنظيمية",
+      "الانحرافات السلوكية",
+      "الانحرافات الجنائية"
+    ]
+  },
+  {
+    "id": "hl-ch12-q06",
+    "chapterId": 12,
+    "questionId": "ch12-q06",
+    "label": "عرّف الرشوة، واستدل على تحريمها من القرآن والسنة، واذكر دلالة موقف عبد...",
+    "priorityTier": 1,
+    "distinctExams": 7,
+    "totalOccurrences": 8,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t2",
+      "1444_t3",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "تأكلوا أموالكم بينكم بالباطل",
+      "ما يعطى للموظف المختص",
+      "عبد الله بن رواحة"
+    ]
+  },
+  {
+    "id": "hl-ch1-q13",
+    "chapterId": 1,
+    "questionId": "ch1-q13",
+    "label": "اشرح الأهداف الأخلاقية للعبادات الإسلامية الكبرى الأربع",
+    "priorityTier": 1,
+    "distinctExams": 6,
     "totalOccurrences": 9,
     "examCodes": [
       "1436",
       "1436_1437",
       "taj_old",
       "taj_2020",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "فلا رفث ولا فسوق ولا جدال في الحج",
+      "خذ من أموالهم صدقة تطهرهم وتزكيهم بها",
+      "إن الصلاة تنهى عن الفحشاء والمنكر"
+    ]
+  },
+  {
+    "id": "hl-ch7-q09",
+    "chapterId": 7,
+    "questionId": "ch7-q09",
+    "label": "عدّد الأسباب الأربعة لضعف الإتقان",
+    "priorityTier": 1,
+    "distinctExams": 6,
+    "totalOccurrences": 8,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t2",
+      "1444_t3",
+      "1446_t1"
+    ],
+    "patterns": [
+      "فهم أصول العمل ومهارات المهنة",
+      "عدم النظر إلى قيمة العمل",
+      "الرجوع إلى المشرف المباشر"
+    ]
+  },
+  {
+    "id": "hl-ch9-q10",
+    "chapterId": 9,
+    "questionId": "ch9-q10",
+    "label": "عدّد الضوابط والضمانات الستة التي وضعها الشرع لصيانة المحتسب عن...",
+    "priorityTier": 1,
+    "distinctExams": 6,
+    "totalOccurrences": 8,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t3",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "ألا يؤدي إنكار المنكر إلى منكر أشد",
+      "تقديم الأهم على المهم",
+      "اتباع الوسائل المشروعة"
+    ]
+  },
+  {
+    "id": "hl-ch2-q12",
+    "chapterId": 2,
+    "questionId": "ch2-q12",
+    "label": "اذكر الوسائل الست لعلاج مشكلة البطالة",
+    "priorityTier": 1,
+    "distinctExams": 6,
+    "totalOccurrences": 7,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
       "1444_t2",
       "1444_t3",
       "1446_t1"
@@ -2954,96 +3120,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "patterns": [
       "نشر المفهوم الشرعي الصحيح",
       "لا يحتكر إلا خاطئ",
-      "الاستخدام الأمثل للموارد"
-    ]
-  },
-  {
-    "id": "hl-ch3-q12",
-    "chapterId": 3,
-    "questionId": "ch3-q12",
-    "label": "اشرح قاعدة «للوسائل حكم المقاصد» في ضوء الشرط الرابع من شروط المهنة",
-    "priorityTier": 1,
-    "distinctExams": 7,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "patterns": [
-      "بيع السلاح لمن يحارب المسلمين",
-      "الوسائل لها حكم المقاصد",
-      "الضروريات الخمس"
-    ]
-  },
-  {
-    "id": "hl-ch11-q02",
-    "chapterId": 11,
-    "questionId": "ch11-q02",
-    "label": "عدّد العقبات الخمس التي تواجه الموظف أو المسؤول في الالتزام بأخلاقيات...",
-    "priorityTier": 1,
-    "distinctExams": 6,
-    "totalOccurrences": 12,
-    "examCodes": [
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1445_t1",
-      "1446_t1"
-    ],
-    "patterns": [
-      "فقدان روح التعاون والتفاهم",
-      "ضعف الحس الديني والوطني",
-      "عدم تطبيق العقوبات"
-    ]
-  },
-  {
-    "id": "hl-ch3-q09",
-    "chapterId": 3,
-    "questionId": "ch3-q09",
-    "label": "ما العناصر الأربعة التي ينبغي أن يشتمل عليها عقد العمل في الإسلام",
-    "priorityTier": 1,
-    "distinctExams": 6,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "patterns": [
-      "خطرا على حياة العامل",
-      "لا ضرر ولا ضرار",
-      "تحديد أجرة العمل"
-    ]
-  },
-  {
-    "id": "hl-ch1-q05",
-    "chapterId": 1,
-    "questionId": "ch1-q05",
-    "label": "اذكر خمساً من الدلالات التي تدل على أهمية الخُلُق الحسن ومكانته في...",
-    "priorityTier": 1,
-    "distinctExams": 6,
-    "totalOccurrences": 7,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "patterns": [
-      "فلا عليك ما فاتك من الدنيا",
-      "أكمل المؤمنين إيمانا أحسنهم خلقا",
-      "من خياركم أحسنكم أخلاقا"
+      "الطاقات البشرية والموارد"
     ]
   },
   {
@@ -3069,35 +3146,56 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch12-q06",
-    "chapterId": 12,
-    "questionId": "ch12-q06",
-    "label": "عرّف الرشوة، واستدل على تحريمها من القرآن والسنة، واذكر دلالة موقف عبد...",
+    "id": "hl-ch1-q01",
+    "chapterId": 1,
+    "questionId": "ch1-q01",
+    "label": "عرّف الأخلاق في اللغة وفي الاصطلاح",
     "priorityTier": 1,
     "distinctExams": 6,
     "totalOccurrences": 6,
     "examCodes": [
       "1436",
+      "1436_1437",
       "taj_old",
       "taj_2020",
-      "1444_t2",
-      "1445_t1",
+      "1444_t3",
       "1446_t1"
     ],
     "patterns": [
-      "تأكلوا أموالكم بينكم بالباطل",
-      "ما يعطى للموظف المختص",
-      "عبد الله بن رواحة"
+      "من غير حاجة إلى فكر وروية",
+      "تصدر الأفعال بسهولة ويسر",
+      "هيئة في النفس راسخة"
     ]
   },
   {
-    "id": "hl-ch12-q02",
-    "chapterId": 12,
-    "questionId": "ch12-q02",
-    "label": "ينقسم الفساد الإداري إلى أربع مجموعات رئيسة",
+    "id": "hl-ch2-q01",
+    "chapterId": 2,
+    "questionId": "ch2-q01",
+    "label": "عرّف المهنة في اللغة وفي الاصطلاح،",
     "priorityTier": 1,
     "distinctExams": 5,
-    "totalOccurrences": 13,
+    "totalOccurrences": 10,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1446_t1"
+    ],
+    "patterns": [
+      "نشاط يتخذه الشخص وسيلة للاكتساب",
+      "الحذق بالخدمة والعمل",
+      "ممارسات تدريبية"
+    ]
+  },
+  {
+    "id": "hl-ch3-q09",
+    "chapterId": 3,
+    "questionId": "ch3-q09",
+    "label": "ما العناصر الأربعة التي ينبغي أن يشتمل عليها عقد العمل في الإسلام",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 7,
     "examCodes": [
       "1436",
       "taj_old",
@@ -3106,134 +3204,114 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1446_t1"
     ],
     "patterns": [
-      "الانحرافات التنظيمية",
-      "الانحرافات السلوكية",
-      "الانحرافات الجنائية"
+      "خطرا على حياة العامل",
+      "لا ضرر ولا ضرار",
+      "تحديد أجرة العمل"
     ]
   },
   {
-    "id": "hl-ch9-q05",
-    "chapterId": 9,
-    "questionId": "ch9-q05",
-    "label": "اذكر أربعة من الكتب التراثية التي عنيت بأخلاقيات مهنة الطب وآداب الطبيب...",
+    "id": "hl-ch7-q01",
+    "chapterId": 7,
+    "questionId": "ch7-q01",
+    "label": "عرّف الكفاءة لغةً واصطلاحاً، واذكر عناصرها الأساسية الثلاثة.",
     "priorityTier": 1,
     "distinctExams": 5,
-    "totalOccurrences": 11,
+    "totalOccurrences": 7,
     "examCodes": [
       "1436",
+      "taj_old",
+      "taj_2020",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "ولم يكن له كفوا أحد",
+      "المعارف والمهارات والخبرة والسلوكيات",
+      "المهارات والمعارف والخبرات"
+    ]
+  },
+  {
+    "id": "hl-ch1-q11",
+    "chapterId": 1,
+    "questionId": "ch1-q11",
+    "label": "تؤكد السنة النبوية أن الأخلاق من لوازم الإيمان وثمراته وتؤثر في زيادته...",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t2",
+      "1445_t1"
+    ],
+    "patterns": [
+      "من كان يؤمن بالله واليوم الآخر فليقل خيرا أو ليصمت",
+      "لا يزني الزاني حين يزني وهو مؤمن",
+      "لا إيمان لمن لا أمانة له"
+    ]
+  },
+  {
+    "id": "hl-ch3-q07",
+    "chapterId": 3,
+    "questionId": "ch3-q07",
+    "label": "عرّف عقد العمل في الفقه الإسلامي، وما حكم صياغة شروط العقد، وما الضابط...",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436_1437",
       "taj_2020",
       "1444_t2",
       "1445_t1",
       "1446_t1"
     ],
     "patterns": [
-      "عيون الأنباء",
-      "آداب الأطباء",
-      "أدب الطبيب"
+      "من اشترط شرطا ليس في كتاب الله فهو باطل وإن كان مائة شرط",
+      "اتفاق بين طرفين",
+      "عقود الإجارة"
     ]
   },
   {
-    "id": "hl-ch9-q10",
+    "id": "hl-ch3-q12",
+    "chapterId": 3,
+    "questionId": "ch3-q12",
+    "label": "اشرح قاعدة «للوسائل حكم المقاصد» في ضوء الشرط الرابع من شروط المهنة",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1446_t1"
+    ],
+    "patterns": [
+      "بيع السلاح لمن يحارب المسلمين",
+      "الوسائل لها حكم المقاصد",
+      "الضروريات الخمس"
+    ]
+  },
+  {
+    "id": "hl-ch9-q12",
     "chapterId": 9,
-    "questionId": "ch9-q10",
-    "label": "عدّد الضوابط والضمانات الستة التي وضعها الشرع لصيانة المحتسب عن...",
+    "questionId": "ch9-q12",
+    "label": "اذكر مهمات الحِسْبَة في كلٍّ من الجانب الديني والجانب المدني",
     "priorityTier": 1,
     "distinctExams": 5,
-    "totalOccurrences": 8,
+    "totalOccurrences": 6,
     "examCodes": [
       "1436",
       "1436_1437",
       "taj_old",
       "taj_2020",
-      "1446_t1"
-    ],
-    "patterns": [
-      "ألا يؤدي إنكار المنكر إلى منكر أشد",
-      "تقديم الأهم على المهم",
-      "اتباع الوسائل المشروعة"
-    ]
-  },
-  {
-    "id": "hl-ch1-q13",
-    "chapterId": 1,
-    "questionId": "ch1-q13",
-    "label": "اشرح الأهداف الأخلاقية للعبادات الإسلامية الكبرى الأربع",
-    "priorityTier": 1,
-    "distinctExams": 5,
-    "totalOccurrences": 7,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1446_t1"
-    ],
-    "patterns": [
-      "فلا رفث ولا فسوق ولا جدال في الحج",
-      "خذ من أموالهم صدقة تطهرهم وتزكيهم بها",
-      "إن الصلاة تنهى عن الفحشاء والمنكر"
-    ]
-  },
-  {
-    "id": "hl-ch11-q04",
-    "chapterId": 11,
-    "questionId": "ch11-q04",
-    "label": "عدّد الوسائل الثماني لترسيخ أخلاقيات المهنة كما وردت في الوحدة الحادية...",
-    "priorityTier": 1,
-    "distinctExams": 5,
-    "totalOccurrences": 7,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_2020",
-      "1444_t2",
       "1444_t3"
     ],
     "patterns": [
-      "التقييم المستمر والمحاسبة العادلة",
-      "تصحيح الفهم الديني والوطني",
-      "الوسائل التثقيفية والإعلامية"
-    ]
-  },
-  {
-    "id": "hl-ch4-q17",
-    "chapterId": 4,
-    "questionId": "ch4-q17",
-    "label": "ما آثار الصدق على أداء العمل والعلاقة بين العاملين، وما جماع الصدق مع...",
-    "priorityTier": 1,
-    "distinctExams": 5,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "1436",
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t2"
-    ],
-    "patterns": [
-      "فلو صدقوا الله لكان خيرا لهم",
-      "صدق العزيمة"
-    ]
-  },
-  {
-    "id": "hl-ch6-q10",
-    "chapterId": 6,
-    "questionId": "ch6-q10",
-    "label": "عرّف المبادرة في اللغة وفي الاصطلاح،",
-    "priorityTier": 1,
-    "distinctExams": 5,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "patterns": [
-      "اقتراح الأفكار المقبولة والمبادرة بعملها قبل الآخرين",
-      "اتخاذ القرار المناسب في الوقت المناسب",
-      "كمال الشيء وامتلاؤه"
+      "النظافة والمظاهر العامة",
+      "الأبنية والطرقات",
+      "الجمعة والجماعة"
     ]
   },
   {
@@ -3257,10 +3335,73 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch1-q01",
+    "id": "hl-ch11-q10",
+    "chapterId": 11,
+    "questionId": "ch11-q10",
+    "label": "وضّح دور كلٍّ من «تصحيح الفهم الديني والوطني للوظيفة» و«الوسائل...",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "patterns": [
+      "الوسائل التثقيفية والإعلامية",
+      "إنما الأعمال بالنيات",
+      "كتب الإحسان"
+    ]
+  },
+  {
+    "id": "hl-ch1-q08",
     "chapterId": 1,
-    "questionId": "ch1-q01",
-    "label": "عرّف الأخلاق في اللغة وفي الاصطلاح",
+    "questionId": "ch1-q08",
+    "label": "عدّد آثار الأخلاق الحسنة على الفرد والمجتمع",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436_1437",
+      "taj_2020",
+      "1444_t2",
+      "1444_t3",
+      "1446_t1"
+    ],
+    "patterns": [
+      "إنجاز الأعمال وزيادة الإنتاج",
+      "كسب المرء رضا الله",
+      "مكافحة الجرائم والانحرافات"
+    ]
+  },
+  {
+    "id": "hl-ch4-q09",
+    "chapterId": 4,
+    "questionId": "ch4-q09",
+    "label": "أثبت أن الإخلاص يشمل العبادات والمعاملات والعادات جميعاً، مستشهداً...",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t3",
+      "1446_t1"
+    ],
+    "patterns": [
+      "قل إن صلاتي ونسكي ومحياي ومماتي لله رب العالمين",
+      "تحول العادات والأعمال إلى عبادات",
+      "المباحات في صالح أعماله"
+    ]
+  },
+  {
+    "id": "hl-ch4-q17",
+    "chapterId": 4,
+    "questionId": "ch4-q17",
+    "label": "ما آثار الصدق على أداء العمل والعلاقة بين العاملين، وما جماع الصدق مع...",
     "priorityTier": 1,
     "distinctExams": 5,
     "totalOccurrences": 5,
@@ -3269,12 +3410,153 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1436_1437",
       "taj_old",
       "taj_2020",
+      "1444_t3"
+    ],
+    "patterns": [
+      "فلو صدقوا الله لكان خيرا لهم",
+      "صدق العزيمة"
+    ]
+  },
+  {
+    "id": "hl-ch6-q10",
+    "chapterId": 6,
+    "questionId": "ch6-q10",
+    "label": "عرّف المبادرة في اللغة وفي الاصطلاح،",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1444_t3",
       "1446_t1"
     ],
     "patterns": [
-      "من غير حاجة إلى فكر وروية",
-      "تصدر الأفعال بسهولة ويسر",
-      "هيئة في النفس راسخة"
+      "اقتراح الأفكار المقبولة والمبادرة بعملها قبل الآخرين",
+      "اتخاذ القرار المناسب في الوقت المناسب",
+      "كمال الشيء وامتلاؤه"
+    ]
+  },
+  {
+    "id": "hl-ch12-q08",
+    "chapterId": 12,
+    "questionId": "ch12-q08",
+    "label": "عرّف الغش في اللغة/الاصطلاح، وبيّن حكمه الشرعي ومفاسده المتعدية...",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "patterns": [
+      "إظهار الشيء على غير حقيقته",
+      "من غشنا فليس منا",
+      "لا ضرر ولا ضرار"
+    ]
+  },
+  {
+    "id": "hl-ch12-q15",
+    "chapterId": 12,
+    "questionId": "ch12-q15",
+    "label": "عرّف «السر» لغةً/اصطلاحاً كما ورد في الوحدة الثانية عشرة، واستدل من...",
+    "priorityTier": 1,
+    "distinctExams": 5,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020",
+      "1444_t3"
+    ],
+    "patterns": [
+      "قرائن دالة على طلب الكتمان",
+      "العرف يقضي بكتمانه",
+      "التفت فهي أمانة"
+    ]
+  },
+  {
+    "id": "hl-ch3-q05",
+    "chapterId": 3,
+    "questionId": "ch3-q05",
+    "label": "اذكر أبواب النفع في الوظيفة، ثم وضّح أقسام الضرر الثلاثة التي تحرّم...",
+    "priorityTier": 1,
+    "distinctExams": 4,
+    "totalOccurrences": 7,
+    "examCodes": [
+      "taj_2020",
+      "1444_t3",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "الإضرار بالجسد والصحة",
+      "إفساد أخلاق المجتمع",
+      "تشكك في العقيدة"
+    ]
+  },
+  {
+    "id": "hl-ch11-q16",
+    "chapterId": 11,
+    "questionId": "ch11-q16",
+    "label": "اشرح أثر كلٍّ من «عدم تطبيق العقوبات» و«تقديم الربح هدفاً رئيساً على...",
+    "priorityTier": 1,
+    "distinctExams": 4,
+    "totalOccurrences": 6,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "عدم تطبيق العقوبات",
+      "التركيز على الربح"
+    ]
+  },
+  {
+    "id": "hl-ch4-q14",
+    "chapterId": 4,
+    "questionId": "ch4-q14",
+    "label": "عدّد أنواع الصدق الخمسة الواردة في الوحدة الرابعة",
+    "priorityTier": 1,
+    "distinctExams": 4,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "فاجتنبوا الرجس من الأوثان واجتنبوا قول الزور",
+      "نقل الأفكار والآراء العلمية",
+      "بورك لهما في بيعهما"
+    ]
+  },
+  {
+    "id": "hl-ch5-q13",
+    "chapterId": 5,
+    "questionId": "ch5-q13",
+    "label": "كيف حرص كلٌّ من نظام الخدمة المدنية ونظام العمل على تأكيد خُلُق العفاف...",
+    "priorityTier": 1,
+    "distinctExams": 4,
+    "totalOccurrences": 5,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old",
+      "taj_2020"
+    ],
+    "patterns": [
+      "عملا مخلا بالشرف أو الأمانة",
+      "فسخ العقد بدون مكافأة",
+      "سلوكا سيئا"
     ]
   },
   {
@@ -3284,7 +3566,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "label": "عرّف الرقابة في الإسلام، واذكر أخلاقياتها الأربع وأبرز الأجهزة القائمة...",
     "priorityTier": 1,
     "distinctExams": 4,
-    "totalOccurrences": 10,
+    "totalOccurrences": 5,
     "examCodes": [
       "taj_2020",
       "1444_t2",
@@ -3298,163 +3580,43 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch1-q14",
-    "chapterId": 1,
-    "questionId": "ch1-q14",
-    "label": "وضح ارتباط الأخلاق بمجال السياسة والحكم في الإسلام",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1444_t2",
-      "1444_t3"
-    ],
-    "patterns": [
-      "إن الله يأمركم أن تؤدوا الأمانات",
-      "المرأة المخزومية",
-      "تحكموا بالعدل"
-    ]
-  },
-  {
-    "id": "hl-ch3-q05",
-    "chapterId": 3,
-    "questionId": "ch3-q05",
-    "label": "اذكر أبواب النفع في الوظيفة، ثم وضّح أقسام الضرر الثلاثة التي تحرّم...",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1444_t3",
-      "1446_t1"
-    ],
-    "patterns": [
-      "الإضرار بالجسد والصحة",
-      "إفساد أخلاق المجتمع",
-      "تشكك في العقيدة"
-    ]
-  },
-  {
-    "id": "hl-ch12-q04",
-    "chapterId": 12,
-    "questionId": "ch12-q04",
-    "label": "اذكر الوسائل الأربع لعلاج الفساد الإداري مع الاستدلال على ترسيخ القوة...",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 8,
-    "examCodes": [
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t2"
-    ],
-    "patterns": [
-      "أد الأمانة إلى من ائتمنك",
-      "الهيئة الوطنية لمكافحة الفساد",
-      "الشفافية والنزاهة"
-    ]
-  },
-  {
-    "id": "hl-ch3-q07",
-    "chapterId": 3,
-    "questionId": "ch3-q07",
-    "label": "عرّف عقد العمل في الفقه الإسلامي، وما حكم صياغة شروط العقد، وما الضابط...",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 7,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1444_t2",
-      "1446_t1"
-    ],
-    "patterns": [
-      "من اشترط شرطا ليس في كتاب الله فهو باطل وإن كان مائة شرط",
-      "اتفاق بين طرفين",
-      "عقود الإجارة"
-    ]
-  },
-  {
-    "id": "hl-ch4-q14",
-    "chapterId": 4,
-    "questionId": "ch4-q14",
-    "label": "عدّد أنواع الصدق الخمسة الواردة في الوحدة الرابعة",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 7,
-    "examCodes": [
-      "1436",
-      "taj_2020",
-      "1445_t1",
-      "1446_t1"
-    ],
-    "patterns": [
-      "فاجتنبوا الرجس من الأوثان واجتنبوا قول الزور",
-      "نقل الأفكار والآراء العلمية",
-      "بورك لهما في بيعهما"
-    ]
-  },
-  {
-    "id": "hl-ch1-q11",
-    "chapterId": 1,
-    "questionId": "ch1-q11",
-    "label": "تؤكد السنة النبوية أن الأخلاق من لوازم الإيمان وثمراته وتؤثر في زيادته...",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1445_t1"
-    ],
-    "patterns": [
-      "من كان يؤمن بالله واليوم الآخر فليقل خيرا أو ليصمت",
-      "لا يزني الزاني حين يزني وهو مؤمن",
-      "لا إيمان لمن لا أمانة له"
-    ]
-  },
-  {
-    "id": "hl-ch9-q13",
+    "id": "hl-ch9-q02",
     "chapterId": 9,
-    "questionId": "ch9-q13",
-    "label": "عدّد مهمات الحِسْبَة الخمس في الجانب الاقتصادي",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 6,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1444_t3"
-    ],
-    "patterns": [
-      "النظام الأساسي للحكم",
-      "المكاييل والموازين",
-      "المعاملات المحرمة"
-    ]
-  },
-  {
-    "id": "hl-ch3-q01",
-    "chapterId": 3,
-    "questionId": "ch3-q01",
-    "label": "عدّد الشروط الخمسة لممارسة المهنة والعمل في الإسلام كما وردت في الوحدة...",
+    "questionId": "ch9-q02",
+    "label": "اذكر ثلاثة من أبرز الكتب التراثية التي أُلِّفت خصيصاً في أخلاقيات...",
     "priorityTier": 1,
     "distinctExams": 4,
     "totalOccurrences": 5,
     "examCodes": [
       "1436",
+      "1436_1437",
       "taj_old",
-      "taj_2020",
-      "1444_t3"
+      "1444_t2"
     ],
     "patterns": [
-      "احترام العامل ومعاملته معاملة لائقة",
-      "إبرام العقد والوفاء به",
-      "كون العمل مشروعا"
+      "الجامع لأخلاق الراوي وآداب السامع",
+      "جامع بيان العلم وفضله",
+      "تذكرة السامع والمتكلم"
+    ]
+  },
+  {
+    "id": "hl-ch1-q05",
+    "chapterId": 1,
+    "questionId": "ch1-q05",
+    "label": "اذكر خمساً من الدلالات التي تدل على أهمية الخُلُق الحسن ومكانته في...",
+    "priorityTier": 1,
+    "distinctExams": 4,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "taj_2020",
+      "1446_t1"
+    ],
+    "patterns": [
+      "فلا عليك ما فاتك من الدنيا",
+      "أكمل المؤمنين إيمانا أحسنهم خلقا",
+      "من خياركم أحسنكم أخلاقا"
     ]
   },
   {
@@ -3464,7 +3626,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "label": "عدد أربعة من الضمانات التي نصّ عليها نظام العمل السعودي لاحترام العامل...",
     "priorityTier": 1,
     "distinctExams": 4,
-    "totalOccurrences": 5,
+    "totalOccurrences": 4,
     "examCodes": [
       "1436",
       "taj_old",
@@ -3484,7 +3646,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "label": "عدّد الفوائد الثلاث للتعاون في البيئة المهنية واشرح أثرها على الموظفين...",
     "priorityTier": 1,
     "distinctExams": 4,
-    "totalOccurrences": 5,
+    "totalOccurrences": 4,
     "examCodes": [
       "taj_2020",
       "1444_t2",
@@ -3498,200 +3660,63 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch7-q01",
-    "chapterId": 7,
-    "questionId": "ch7-q01",
-    "label": "عرّف الكفاءة لغةً واصطلاحاً، واذكر عناصرها الأساسية الثلاثة.",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020",
-      "1446_t1"
-    ],
-    "patterns": [
-      "ولم يكن له كفوا أحد",
-      "المعارف والمهارات والخبرة والسلوكيات",
-      "المهارات والمعارف والخبرات"
-    ]
-  },
-  {
-    "id": "hl-ch8-q03",
+    "id": "hl-ch8-q05",
     "chapterId": 8,
-    "questionId": "ch8-q03",
-    "label": "عدّد أخلاقيات التخطيط الإداري الأربع في الإسلام مع الدليل القرآني على...",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1444_t2",
-      "1446_t1"
-    ],
-    "patterns": [
-      "لا يكلف الله نفسا إلا وسعها",
-      "الالتزام والوفاء بالوعد",
-      "الحكمة ومراعاة الطاقات"
-    ]
-  },
-  {
-    "id": "hl-ch9-q12",
-    "chapterId": 9,
-    "questionId": "ch9-q12",
-    "label": "اذكر مهمات الحِسْبَة في كلٍّ من الجانب الديني والجانب المدني",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436_1437",
-      "taj_old",
-      "taj_2020",
-      "1444_t3"
-    ],
-    "patterns": [
-      "النظافة والمظاهر العامة",
-      "الأبنية والطرقات",
-      "الجمعة والجماعة"
-    ]
-  },
-  {
-    "id": "hl-ch12-q03",
-    "chapterId": 12,
-    "questionId": "ch12-q03",
-    "label": "فرّق بين الانحرافات التنظيمية والانحرافات المالية من حيث المفهوم وأهم...",
-    "priorityTier": 1,
-    "distinctExams": 4,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1444_t3",
-      "1445_t1"
-    ],
-    "patterns": [
-      "تتعلق بمهمات الوظيفة",
-      "إفشاء أسرار العمل",
-      "استغلال المنصب"
-    ]
-  },
-  {
-    "id": "hl-ch5-q12",
-    "chapterId": 5,
-    "questionId": "ch5-q12",
-    "label": "عدّد الوسائل الأربع لإلزام الموظفين بالتعفف",
+    "questionId": "ch8-q05",
+    "label": "عدّد أخلاقيات التنظيم الإداري الخمس في الإسلام",
     "priorityTier": 1,
     "distinctExams": 4,
     "totalOccurrences": 4,
     "examCodes": [
-      "1436",
       "taj_2020",
+      "1444_t2",
       "1445_t1",
       "1446_t1"
     ],
     "patterns": [
-      "لأسيرن في الرعية حولا",
-      "سن الأنظمة واللوائح",
-      "بث التوعية الشرعية"
+      "أخذ أيسرهما ما لم يكن إثما",
+      "الإصلاح بين المتخاصمين",
+      "التعاون والتناصح"
     ]
   },
   {
-    "id": "hl-ch7-q09",
-    "chapterId": 7,
-    "questionId": "ch7-q09",
-    "label": "عدّد الأسباب الأربعة لضعف الإتقان",
+    "id": "hl-ch11-q02",
+    "chapterId": 11,
+    "questionId": "ch11-q02",
+    "label": "عدّد العقبات الخمس التي تواجه الموظف أو المسؤول في الالتزام بأخلاقيات...",
     "priorityTier": 1,
     "distinctExams": 4,
     "totalOccurrences": 4,
     "examCodes": [
-      "taj_old",
+      "1436_1437",
       "taj_2020",
       "1444_t2",
       "1446_t1"
     ],
     "patterns": [
-      "فهم أصول العمل ومهارات المهنة",
-      "عدم النظر إلى قيمة العمل",
-      "الرجوع إلى المشرف المباشر"
+      "فقدان روح التعاون والتفاهم",
+      "ضعف الحس الديني والوطني",
+      "غياب القدوة الحسنة"
     ]
   },
   {
-    "id": "hl-ch12-q15",
+    "id": "hl-ch12-q04",
     "chapterId": 12,
-    "questionId": "ch12-q15",
-    "label": "عرّف «السر» لغةً/اصطلاحاً كما ورد في الوحدة الثانية عشرة، واستدل من...",
+    "questionId": "ch12-q04",
+    "label": "اذكر الوسائل الأربع لعلاج الفساد الإداري مع الاستدلال على ترسيخ القوة...",
     "priorityTier": 1,
     "distinctExams": 4,
     "totalOccurrences": 4,
     "examCodes": [
-      "1436",
       "1436_1437",
       "taj_old",
-      "1444_t3"
-    ],
-    "patterns": [
-      "قرائن دالة على طلب الكتمان",
-      "العرف يقضي بكتمانه",
-      "التفت فهي أمانة"
-    ]
-  },
-  {
-    "id": "hl-ch12-q18",
-    "chapterId": 12,
-    "questionId": "ch12-q18",
-    "label": "وضّح موقف الأنظمة السعودية من إفشاء أسرار العمل وفق المادة خدمة مدنية...",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 8,
-    "examCodes": [
       "taj_2020",
-      "1444_t3",
-      "1445_t1"
+      "1444_t2"
     ],
     "patterns": [
-      "أفشى الأسرار الصناعية أو التجارية",
-      "الأسرار الفنية والتجارية والصناعية",
-      "ولو بعد تركه الخدمة"
-    ]
-  },
-  {
-    "id": "hl-ch2-q09",
-    "chapterId": 2,
-    "questionId": "ch2-q09",
-    "label": "عدد أربعة من مظاهر ترغيب النبي ﷺ في العمل وتكريمه لأصحاب المهن ونهيه عن...",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "taj_old",
-      "taj_2020",
-      "1445_t1"
-    ],
-    "patterns": [
-      "ما أكل أحد طعاما قط خيرا من أن يأكل من عمل يده",
-      "من أعمر أرضا ليست لأحد فهو أحق",
-      "خير له من أن يسأل أحدا"
-    ]
-  },
-  {
-    "id": "hl-ch5-q13",
-    "chapterId": 5,
-    "questionId": "ch5-q13",
-    "label": "كيف حرص كلٌّ من نظام الخدمة المدنية ونظام العمل على تأكيد خُلُق العفاف...",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436_1437",
-      "taj_2020",
-      "1445_t1"
-    ],
-    "patterns": [
-      "عملا مخلا بالشرف أو الأمانة",
-      "فسخ العقد بدون مكافأة",
-      "سلوكا سيئا"
+      "أد الأمانة إلى من ائتمنك",
+      "الهيئة الوطنية لمكافحة الفساد",
+      "الشفافية والنزاهة"
     ]
   },
   {
@@ -3701,7 +3726,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "label": "عرّف التنظيم الإداري وبيّن ضمانة نجاحه الرئيسة، وما المقصود بـ مع...",
     "priorityTier": 2,
     "distinctExams": 3,
-    "totalOccurrences": 5,
+    "totalOccurrences": 8,
     "examCodes": [
       "taj_2020",
       "1445_t1",
@@ -3714,121 +3739,122 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch11-q05",
-    "chapterId": 11,
-    "questionId": "ch11-q05",
-    "label": "كيف تترسخ «الرقابة الذاتية» في نفس الموظف، وما الأدلة الشرعية وقصة...",
+    "id": "hl-ch12-q13",
+    "chapterId": 12,
+    "questionId": "ch12-q13",
+    "label": "ما حكم الشفاعة في الحدود، وما تفصيل فتوى اللجنة الدائمة للبحوث العلمية...",
     "priorityTier": 2,
     "distinctExams": 3,
-    "totalOccurrences": 5,
+    "totalOccurrences": 7,
     "examCodes": [
       "1436_1437",
-      "1444_t2",
-      "1446_t1"
-    ],
-    "patterns": [
-      "أن تعبد الله كأنك تراه",
-      "درجة الإحسان",
-      "ابن عمر"
-    ]
-  },
-  {
-    "id": "hl-ch11-q10",
-    "chapterId": 11,
-    "questionId": "ch11-q10",
-    "label": "وضّح دور كلٍّ من «تصحيح الفهم الديني والوطني للوظيفة» و«الوسائل...",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436",
-      "taj_old",
-      "1444_t2"
-    ],
-    "patterns": [
-      "إنما الأعمال بالنيات",
-      "كتب الإحسان"
-    ]
-  },
-  {
-    "id": "hl-ch11-q16",
-    "chapterId": 11,
-    "questionId": "ch11-q16",
-    "label": "اشرح أثر كلٍّ من «عدم تطبيق العقوبات» و«تقديم الربح هدفاً رئيساً على...",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436",
-      "taj_old",
+      "taj_2020",
       "1445_t1"
     ],
     "patterns": [
-      "التركيز على الربح"
+      "لم يترتب عليها ضياع حق",
+      "حرمان من هو أولى وأحق",
+      "الشفاعة في الحدود"
     ]
   },
   {
-    "id": "hl-ch2-q01",
-    "chapterId": 2,
-    "questionId": "ch2-q01",
-    "label": "عرّف المهنة في اللغة وفي الاصطلاح،",
+    "id": "hl-ch9-q05",
+    "chapterId": 9,
+    "questionId": "ch9-q05",
+    "label": "اذكر أربعة من الكتب التراثية التي عنيت بأخلاقيات مهنة الطب وآداب الطبيب...",
     "priorityTier": 2,
     "distinctExams": 3,
-    "totalOccurrences": 4,
+    "totalOccurrences": 6,
     "examCodes": [
-      "taj_old",
       "taj_2020",
+      "1445_t1",
       "1446_t1"
     ],
     "patterns": [
-      "نشاط يتخذه الشخص وسيلة للاكتساب",
-      "الحذق بالخدمة والعمل",
-      "بالطرق المشروعة"
+      "آداب الأطباء",
+      "عيون الأنباء",
+      "أدب الطبيب"
     ]
   },
   {
-    "id": "hl-ch3-q11",
+    "id": "hl-ch3-q03",
     "chapterId": 3,
-    "questionId": "ch3-q11",
-    "label": "كيف راعى نظام العمل السعودي الوفاء بعقد العمل وسلامة العامل في المواد و...",
+    "questionId": "ch3-q03",
+    "label": "اذكر قاعدة شيخ الإسلام ابن تيمية في الفرق بين العبادات والعادات، وبيّن...",
     "priorityTier": 2,
     "distinctExams": 3,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1436_1437",
-      "1444_t3",
-      "1445_t1"
-    ],
-    "patterns": [
-      "ترك العمل دون سبق إعلان",
-      "ثلاثين يوما في السنة",
-      "فسخ العقد دون مكافأة"
-    ]
-  },
-  {
-    "id": "hl-ch5-q19",
-    "chapterId": 5,
-    "questionId": "ch5-q19",
-    "label": "بيّن أوجه العدل المتوازنة بين العامل وصاحب العمل في المواد و و من نظام...",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 4,
+    "totalOccurrences": 5,
     "examCodes": [
       "1436_1437",
       "taj_2020",
       "1444_t3"
     ],
     "patterns": [
-      "لجأ إلى التزوير ليحصل على العمل",
-      "يفصل من عمله بغير سبب مشروع",
-      "أدخل عليه الغش وقت التعاقد"
+      "الأصل في العبادات التوقيف"
     ]
   },
   {
-    "id": "hl-ch6-q03",
+    "id": "hl-ch1-q14",
+    "chapterId": 1,
+    "questionId": "ch1-q14",
+    "label": "وضح ارتباط الأخلاق بمجال السياسة والحكم في الإسلام",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1444_t3"
+    ],
+    "patterns": [
+      "إن الله يأمركم أن تؤدوا الأمانات",
+      "المرأة المخزومية",
+      "تحكموا بالعدل"
+    ]
+  },
+  {
+    "id": "hl-ch5-q11",
+    "chapterId": 5,
+    "questionId": "ch5-q11",
+    "label": "ما حكم هدايا العمال والموظفين التي تُقدَّم تحت غطاء الهدية والإكرامية",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "taj_2020",
+      "1445_t1",
+      "1446_t1"
+    ],
+    "patterns": [
+      "فهلا جلس في بيت أبيه أو بيت أمه",
+      "هدايا العمال غلول",
+      "ابن اللتبية"
+    ]
+  },
+  {
+    "id": "hl-ch5-q15",
+    "chapterId": 5,
+    "questionId": "ch5-q15",
+    "label": "ما معنى أن العدل في الإسلام «عدل مطلق»",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 4,
+    "examCodes": [
+      "taj_2020",
+      "1444_t3",
+      "1445_t1"
+    ],
+    "patterns": [
+      "إن المقسطين عند الله على منابر من نور",
+      "يعدلون في حكمهم وأهليهم وما ولوا",
+      "كونوا قوامين بالقسط شهداء لله"
+    ]
+  },
+  {
+    "id": "hl-ch6-q01",
     "chapterId": 6,
-    "questionId": "ch6-q03",
-    "label": "اذكر صور حُسن المعاملة المذكورة في الوحدة السادسة",
+    "questionId": "ch6-q01",
+    "label": "عرّف خُلُق «حُسن التعامل» في الإسلام، وبيّن ضمان استمرارية الالتزام به...",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 4,
@@ -3838,27 +3864,26 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1446_t1"
     ],
     "patterns": [
-      "وليأت إلى الناس الذي يحب أن يؤتى إليه",
-      "وقولوا للناس حسنا"
+      "الموقف الحسن الثابت الصادق",
+      "يكفل الرفق بالمتعاملين",
+      "في سائر المعاملات"
     ]
   },
   {
-    "id": "hl-ch6-q14",
-    "chapterId": 6,
-    "questionId": "ch6-q14",
-    "label": "عدّد الصور الثلاث للمبادرة عند الموظف",
+    "id": "hl-ch7-q02",
+    "chapterId": 7,
+    "questionId": "ch7-q02",
+    "label": "ما العناصر الثلاثة التي طلبها نبي الله موسى عليه السلام في وزيره هارون...",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
       "taj_old",
-      "1444_t2",
-      "1444_t3"
+      "1445_t1",
+      "1446_t1"
     ],
     "patterns": [
-      "المشاركة في صنع القرار",
-      "الحلول المبتكرة",
-      "الذكاء العاطفي"
+      "الفصاحة"
     ]
   },
   {
@@ -3881,67 +3906,66 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch9-q02",
-    "chapterId": 9,
-    "questionId": "ch9-q02",
-    "label": "اذكر ثلاثة من أبرز الكتب التراثية التي أُلِّفت خصيصاً في أخلاقيات...",
+    "id": "hl-ch11-q05",
+    "chapterId": 11,
+    "questionId": "ch11-q05",
+    "label": "كيف تترسخ «الرقابة الذاتية» في نفس الموظف، وما الأدلة الشرعية وقصة...",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
       "1436_1437",
-      "taj_old",
-      "1444_t3"
+      "1444_t2",
+      "1446_t1"
     ],
     "patterns": [
-      "الجامع لأخلاق الراوي وآداب السامع",
-      "جامع بيان العلم وفضله",
-      "تذكرة السامع والمتكلم"
+      "أن تعبد الله كأنك تراه",
+      "درجة الإحسان",
+      "ابن عمر"
     ]
   },
   {
-    "id": "hl-ch10-q04",
-    "chapterId": 10,
-    "questionId": "ch10-q04",
-    "label": "ما الغاية العامة والوسائل الثلاث التي نصّت عليها المادة الثانية من...",
+    "id": "hl-ch12-q18",
+    "chapterId": 12,
+    "questionId": "ch12-q18",
+    "label": "وضّح موقف الأنظمة السعودية من إفشاء أسرار العمل وفق المادة خدمة مدنية...",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 4,
     "examCodes": [
-      "1436",
-      "taj_old",
-      "taj_2020"
-    ],
-    "patterns": [
-      "تعزيز انتماء المعلم",
-      "مكانة المعلم",
-      "حفز المعلم"
-    ]
-  },
-  {
-    "id": "hl-ch1-q08",
-    "chapterId": 1,
-    "questionId": "ch1-q08",
-    "label": "عدّد آثار الأخلاق الحسنة على الفرد والمجتمع",
-    "priorityTier": 2,
-    "distinctExams": 3,
-    "totalOccurrences": 3,
-    "examCodes": [
-      "1436_1437",
       "taj_2020",
-      "1446_t1"
+      "1444_t3",
+      "1445_t1"
     ],
     "patterns": [
-      "إنجاز الأعمال وزيادة الإنتاج",
-      "كسب المرء رضا الله",
-      "مكافحة الجرائم والانحرافات"
+      "أفشى الأسرار الصناعية أو التجارية",
+      "الأسرار الفنية والتجارية والصناعية",
+      "ولو بعد تركه الخدمة"
     ]
   },
   {
-    "id": "hl-ch2-q16",
+    "id": "hl-ch1-q15",
+    "chapterId": 1,
+    "questionId": "ch1-q15",
+    "label": "بيّن الدعائم الأخلاقية للنشاط الاقتصادي في الإسلام في مجالي و مع الأدلة.",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_old",
+      "1444_t3",
+      "1445_t1"
+    ],
+    "patterns": [
+      "لا يحتكر إلا خاطئ",
+      "الإسراف والتبذير"
+    ]
+  },
+  {
+    "id": "hl-ch2-q07",
     "chapterId": 2,
-    "questionId": "ch2-q16",
-    "label": "اذكر أربعاً من المهن والحرف التي عمل بها الأنبياء عليهم السلام كما وردت...",
+    "questionId": "ch2-q07",
+    "label": "اذكر أدلة عمل الأنبياء بالصنائع والمهن",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 3,
@@ -3951,8 +3975,28 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1446_t1"
     ],
     "patterns": [
-      "على قراريط",
-      "رعي الغنم"
+      "ما بعث الله نبيا إلا رعى الغنم",
+      "أصل في اتخاذ الصنائع والأسباب",
+      "وعلمناه صنعة لبوس لكم"
+    ]
+  },
+  {
+    "id": "hl-ch2-q09",
+    "chapterId": 2,
+    "questionId": "ch2-q09",
+    "label": "عدد أربعة من مظاهر ترغيب النبي ﷺ في العمل وتكريمه لأصحاب المهن ونهيه عن...",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_old",
+      "taj_2020",
+      "1445_t1"
+    ],
+    "patterns": [
+      "ما أكل أحد طعاما قط خيرا من أن يأكل من عمل يده",
+      "من أعمر أرضا ليست لأحد فهو أحق",
+      "خير له من أن يسأل أحدا"
     ]
   },
   {
@@ -3966,29 +4010,27 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "examCodes": [
       "1436_1437",
       "taj_2020",
-      "1444_t3"
+      "1444_t2"
     ],
     "patterns": [
       "التراضي"
     ]
   },
   {
-    "id": "hl-ch4-q09",
+    "id": "hl-ch4-q05",
     "chapterId": 4,
-    "questionId": "ch4-q09",
-    "label": "أثبت أن الإخلاص يشمل العبادات والمعاملات والعادات جميعاً، مستشهداً...",
+    "questionId": "ch4-q05",
+    "label": "عرّف الإخلاص لغةً واصطلاحاً.",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
       "taj_2020",
-      "1444_t3",
+      "1445_t1",
       "1446_t1"
     ],
     "patterns": [
-      "قل إن صلاتي ونسكي ومحياي ومماتي لله رب العالمين",
-      "تحول العادات والأعمال إلى عبادات",
-      "المباحات في صالح أعماله"
+      "إفراد الله سبحانه بالقصد في الطاعة"
     ]
   },
   {
@@ -4011,39 +4053,173 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch5-q17",
+    "id": "hl-ch5-q12",
     "chapterId": 5,
-    "questionId": "ch5-q17",
-    "label": "للعدل في أداء الوظيفة أربعة جوانب",
+    "questionId": "ch5-q12",
+    "label": "عدّد الوسائل الأربع لإلزام الموظفين بالتعفف",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_2020",
+      "1444_t2"
+    ],
+    "patterns": [
+      "لأسيرن في الرعية حولا",
+      "سن الأنظمة واللوائح",
+      "بث التوعية الشرعية"
+    ]
+  },
+  {
+    "id": "hl-ch6-q14",
+    "chapterId": 6,
+    "questionId": "ch6-q14",
+    "label": "عدّد الصور الثلاث للمبادرة عند الموظف",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
       "taj_2020",
-      "1444_t3",
-      "1446_t1"
+      "1444_t2",
+      "1444_t3"
     ],
     "patterns": [
-      "بين الموظفين بعضهم مع بعض",
-      "تعامل الموظفين مع رئيسهم",
-      "عدل الموظف مع المستفيدين"
+      "المشاركة في صنع القرار",
+      "الحلول المبتكرة",
+      "الذكاء العاطفي"
     ]
   },
   {
-    "id": "hl-ch7-q02",
+    "id": "hl-ch7-q06",
     "chapterId": 7,
-    "questionId": "ch7-q02",
-    "label": "ما العناصر الثلاثة التي طلبها نبي الله موسى عليه السلام في وزيره هارون...",
+    "questionId": "ch7-q06",
+    "label": "ما الأساس الذي نصّت عليه المادة الأولى من نظام الخدمة المدنية لشغل...",
     "priorityTier": 2,
     "distinctExams": 3,
     "totalOccurrences": 3,
     "examCodes": [
-      "1444_t2",
       "1444_t3",
+      "1445_t1",
       "1446_t1"
     ],
     "patterns": [
-      "الفصاحة"
+      "تقارير دورية عن كل موظف",
+      "الكفاءة الفنية والإدارية",
+      "الفصل لأسباب تأديبية"
+    ]
+  },
+  {
+    "id": "hl-ch8-q03",
+    "chapterId": 8,
+    "questionId": "ch8-q03",
+    "label": "عدّد أخلاقيات التخطيط الإداري الأربع في الإسلام مع الدليل القرآني على...",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2",
+      "1446_t1"
+    ],
+    "patterns": [
+      "لا يكلف الله نفسا إلا وسعها",
+      "الالتزام والوفاء بالوعد",
+      "الحكمة ومراعاة الطاقات"
+    ]
+  },
+  {
+    "id": "hl-ch9-q04",
+    "chapterId": 9,
+    "questionId": "ch9-q04",
+    "label": "اذكر خمسة من آداب العالم في درسه كما نصّ عليها ابن جماعة في كتابه.",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1444_t2"
+    ],
+    "patterns": [
+      "الغلط تحت اللغط",
+      "ملازمة الإنصاف",
+      "اعتدال الصوت"
+    ]
+  },
+  {
+    "id": "hl-ch9-q06",
+    "chapterId": 9,
+    "questionId": "ch9-q06",
+    "label": "ذكر الطبيب المسلم علي بن رضوان سبع خصال ينبغي أن تجتمع في الطبيب",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1446_t1"
+    ],
+    "patterns": [
+      "علاج الفقراء أكثر من الأغنياء",
+      "إبراء المرضى أكثر من الأجرة",
+      "لا يبوح بشيء من أمراضهم"
+    ]
+  },
+  {
+    "id": "hl-ch11-q03",
+    "chapterId": 11,
+    "questionId": "ch11-q03",
+    "label": "وضّح الفارق الجوهري بين منهج الإسلام وبين النظرية الغربية في تقويم...",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "1436_1437",
+      "taj_old"
+    ],
+    "patterns": [
+      "أمور باطنة في القلب وأمور ظاهرة",
+      "تغفل الجانب المخبوء",
+      "النظرية الغربية"
+    ]
+  },
+  {
+    "id": "hl-ch11-q09",
+    "chapterId": 11,
+    "questionId": "ch11-q09",
+    "label": "عرّف «الرضا الوظيفي» واذكر عوامله الرئيسة، ثم بيّن أثر «تطوير مهارات...",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_old",
+      "1444_t3"
+    ],
+    "patterns": [
+      "تقبل الفرد لعمله",
+      "فيما يتقنه"
+    ]
+  },
+  {
+    "id": "hl-ch12-q12",
+    "chapterId": 12,
+    "questionId": "ch12-q12",
+    "label": "عرّف الوساطة السيئة، واذكر الضابط الفاصل بين الشفاعة الحسنة والشفاعة...",
+    "priorityTier": 2,
+    "distinctExams": 3,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "1436",
+      "taj_2020",
+      "1445_t1"
+    ],
+    "patterns": [
+      "مساعدة شخص آخر في الحصول على حق ليس مستحقا له",
+      "إعفاؤه من حق يجب القيام به",
+      "دون ما لم يأذن فيه"
     ]
   },
   {
@@ -4066,46 +4242,28 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch12-q13",
-    "chapterId": 12,
-    "questionId": "ch12-q13",
-    "label": "ما حكم الشفاعة في الحدود، وما تفصيل فتوى اللجنة الدائمة للبحوث العلمية...",
+    "id": "hl-ch5-q09",
+    "chapterId": 5,
+    "questionId": "ch5-q09",
+    "label": "عرّف العفاف لغةً واصطلاحاً، ثم اذكر تقسيم الماوردي لأنواع العفة...",
     "priorityTier": 2,
     "distinctExams": 2,
-    "totalOccurrences": 6,
+    "totalOccurrences": 4,
     "examCodes": [
-      "1436_1437",
+      "taj_old",
       "taj_2020"
     ],
     "patterns": [
-      "لم يترتب عليها ضياع حق",
-      "حرمان من هو أولى وأحق",
-      "الشفاعة في الحدود"
+      "الكف عن الحرام والسؤال من الناس",
+      "العفة عن المحارم",
+      "العفة عن المآثم"
     ]
   },
   {
-    "id": "hl-ch6-q05",
-    "chapterId": 6,
-    "questionId": "ch6-q05",
-    "label": "ما الواجبان اللذان نصت عليهما المادة الحادية عشرة من نظام الخدمة...",
-    "priorityTier": 2,
-    "distinctExams": 2,
-    "totalOccurrences": 5,
-    "examCodes": [
-      "1436_1437",
-      "1444_t2"
-    ],
-    "patterns": [
-      "ينفذ الأوامر الصادرة إليه بدقة وأمانة",
-      "مع الجمهور ورؤسائه وزملائه ومرؤوسيه",
-      "في حدود النظم والتعليمات"
-    ]
-  },
-  {
-    "id": "hl-ch2-q10",
-    "chapterId": 2,
-    "questionId": "ch2-q10",
-    "label": "ما الحكمة التي ذكرها ابن حجر في تخصيص نبي الله داود عليه السلام بالذكر...",
+    "id": "hl-ch8-q06",
+    "chapterId": 8,
+    "questionId": "ch8-q06",
+    "label": "عرّف التوجيه الإداري، وعدّد أخلاقياته الخمس في الإدارة الإسلامية مع...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 4,
@@ -4114,96 +4272,98 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1444_t2"
     ],
     "patterns": [
-      "ابتغى الأكل من طريق الأفضل",
-      "خليفة في الأرض",
-      "من الحاجة"
+      "إرشاد الموظف إلى أفضل السبل لأداء عمله وتنفيذ القرارات",
+      "التثبت والتحقق",
+      "اسمعوا وأطيعوا"
     ]
   },
   {
-    "id": "hl-ch3-q03",
+    "id": "hl-ch3-q01",
     "chapterId": 3,
-    "questionId": "ch3-q03",
-    "label": "اذكر قاعدة شيخ الإسلام ابن تيمية في الفرق بين العبادات والعادات، وبيّن...",
+    "questionId": "ch3-q01",
+    "label": "عدّد الشروط الخمسة لممارسة المهنة والعمل في الإسلام كما وردت في الوحدة...",
     "priorityTier": 2,
     "distinctExams": 2,
-    "totalOccurrences": 4,
+    "totalOccurrences": 3,
     "examCodes": [
-      "1436_1437",
-      "taj_2020"
+      "taj_2020",
+      "1445_t1"
     ],
     "patterns": [
-      "الأصل في العبادات التوقيف"
+      "احترام العامل ومعاملته معاملة لائقة",
+      "إبرام العقد والوفاء به",
+      "كون العمل مشروعا"
     ]
   },
   {
-    "id": "hl-ch3-q04",
+    "id": "hl-ch3-q11",
     "chapterId": 3,
-    "questionId": "ch3-q04",
-    "label": "كيف أكدت المادة الثالثة والستون من نظام العمل السعودي شرط مشروعية العمل",
+    "questionId": "ch3-q11",
+    "label": "كيف راعى نظام العمل السعودي الوفاء بعقد العمل وسلامة العامل في المواد و...",
     "priorityTier": 2,
     "distinctExams": 2,
-    "totalOccurrences": 4,
+    "totalOccurrences": 3,
     "examCodes": [
-      "1444_t2",
+      "1436_1437",
       "1444_t3"
     ],
     "patterns": [
-      "منع دخول أي مادة محرمة شرعا",
-      "العقوبات المقررة في النظام",
-      "أماكن العمل"
+      "ترك العمل دون سبق إعلان",
+      "فسخ العقد دون مكافأة",
+      "ثلاثين يوما في السنة"
     ]
   },
   {
-    "id": "hl-ch5-q06",
-    "chapterId": 5,
-    "questionId": "ch5-q06",
-    "label": "عدّد المظاهر الأربعة للالتزام بالأمانة في المهنة كما وردت في الوحدة...",
-    "priorityTier": 2,
-    "distinctExams": 2,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "1436",
-      "taj_old"
-    ],
-    "patterns": [
-      "التقيد بتعليمات صاحب العمل",
-      "عدم إفشاء الأسرار المهنية"
-    ]
-  },
-  {
-    "id": "hl-ch2-q06",
-    "chapterId": 2,
-    "questionId": "ch2-q06",
-    "label": "استدل بثلاث آيات قرآنية تحث على العمل والسعي لطلب الرزق من غير سورة...",
-    "priorityTier": 2,
-    "distinctExams": 2,
-    "totalOccurrences": 3,
-    "examCodes": [
-      "taj_old",
-      "1444_t2"
-    ],
-    "patterns": [
-      "فإذا قضيت الصلاة فانتشروا في الأرض وابتغوا من فضل الله",
-      "وجعلنا لكم فيها معايش",
-      "جعل لكم الأرض ذلولا"
-    ]
-  },
-  {
-    "id": "hl-ch5-q03",
-    "chapterId": 5,
-    "questionId": "ch5-q03",
-    "label": "استدل من القرآن الكريم ومن السنة النبوية بثلاثة أدلة على مكانة الأمانة...",
+    "id": "hl-ch4-q06",
+    "chapterId": 4,
+    "questionId": "ch4-q06",
+    "label": "اذكر شرطَي قبول العمل اللذين بيّنهما الفُضيل بن عياض في تفسير قوله...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 3,
     "examCodes": [
       "taj_2020",
-      "1444_t2"
+      "1444_t3"
     ],
     "patterns": [
-      "أد الأمانة إلى من ائتمنك ولا تخن من خانك",
-      "لا إيمان لمن لا أمانة له",
-      "والذين هم لأماناتهم وعهدهم راعون"
+      "أخلصه وأصوبه",
+      "على السنة"
+    ]
+  },
+  {
+    "id": "hl-ch5-q02",
+    "chapterId": 5,
+    "questionId": "ch5-q02",
+    "label": "ذكر ابن الجوزي أن الأمانة في القرآن تأتي على ثلاثة أوجه",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1445_t1"
+    ],
+    "patterns": [
+      "لا تخونوا الله والرسول وتخونوا أماناتكم",
+      "إن خير من استأجرت القوي الأمين",
+      "أن تؤدوا الأمانات إلى أهلها"
+    ]
+  },
+  {
+    "id": "hl-ch5-q05",
+    "chapterId": 5,
+    "questionId": "ch5-q05",
+    "label": "تتضمن الأمانة في أداء المهنة ثلاثة أمور رئيسة",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t3"
+    ],
+    "patterns": [
+      "الغاية لا تبرر الوسيلة",
+      "نقض العهد وإفشاء السر",
+      "التصرف في المهنة"
     ]
   },
   {
@@ -4241,10 +4401,28 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch12-q07",
+    "id": "hl-ch10-q10",
+    "chapterId": 10,
+    "questionId": "ch10-q10",
+    "label": "عدّد ستاً من الجهات والمواثيق المهنية في المملكة العربية السعودية التي...",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_old",
+      "taj_2020"
+    ],
+    "patterns": [
+      "الهيئة السعودية للمهندسين",
+      "أخلاقيات مهنة الطب",
+      "السلوك السياحي"
+    ]
+  },
+  {
+    "id": "hl-ch12-q03",
     "chapterId": 12,
-    "questionId": "ch12-q07",
-    "label": "كيف عالجت الشريعة الإسلامية جريمتَي السرقة والرشوة وقائياً وعقوبياً",
+    "questionId": "ch12-q03",
+    "label": "فرّق بين الانحرافات التنظيمية والانحرافات المالية من حيث المفهوم وأهم...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 3,
@@ -4253,26 +4431,45 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1444_t2"
     ],
     "patterns": [
-      "الراشي والمرتشي والوسيط",
-      "تأمين حاجات المحتاجين",
-      "الزكاة والصدقات"
+      "تتعلق بمهمات الوظيفة",
+      "إفشاء أسرار العمل",
+      "استغلال المنصب"
     ]
   },
   {
-    "id": "hl-ch1-q15",
-    "chapterId": 1,
-    "questionId": "ch1-q15",
-    "label": "بيّن الدعائم الأخلاقية للنشاط الاقتصادي في الإسلام في مجالي و مع الأدلة.",
+    "id": "hl-ch12-q09",
+    "chapterId": 12,
+    "questionId": "ch12-q09",
+    "label": "عدّد المظاهر الأربعة للغش في أداء الوظيفة كما وردت في الوحدة الثانية...",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 3,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2"
+    ],
+    "patterns": [
+      "غير متفق مع الواقع",
+      "منصبا ليس أهلا له",
+      "الغش في الاختبارات"
+    ]
+  },
+  {
+    "id": "hl-ch2-q14",
+    "chapterId": 2,
+    "questionId": "ch2-q14",
+    "label": "ما الشاهد النبوي الذي استند إليه المنهج في مشروعية القروض الحسنة وإعانة...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_old",
-      "1444_t3"
+      "taj_2020",
+      "1444_t2"
     ],
     "patterns": [
-      "لا يحتكر إلا خاطئ",
-      "الإسراف والتبذير"
+      "ومن يسر على معسر يسر الله عليه في الدنيا والآخرة",
+      "من نفس عن مؤمن كربة",
+      "كرب يوم القيامة"
     ]
   },
   {
@@ -4289,6 +4486,23 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ],
     "patterns": [
       "دعوة الخياط"
+    ]
+  },
+  {
+    "id": "hl-ch3-q06",
+    "chapterId": 3,
+    "questionId": "ch3-q06",
+    "label": "استدل بحديثين نبويين على وجوب أن يكون العمل نافعاً وخالياً من إلحاق...",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "1436_1437",
+      "taj_2020"
+    ],
+    "patterns": [
+      "يعمل بيده فينفع نفسه ويتصدق",
+      "على كل مسلم صدقة"
     ]
   },
   {
@@ -4310,10 +4524,45 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch5-q11",
+    "id": "hl-ch5-q03",
     "chapterId": 5,
-    "questionId": "ch5-q11",
-    "label": "ما حكم هدايا العمال والموظفين التي تُقدَّم تحت غطاء الهدية والإكرامية",
+    "questionId": "ch5-q03",
+    "label": "استدل من القرآن الكريم ومن السنة النبوية بثلاثة أدلة على مكانة الأمانة...",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2"
+    ],
+    "patterns": [
+      "أد الأمانة إلى من ائتمنك ولا تخن من خانك",
+      "لا إيمان لمن لا أمانة له",
+      "والذين هم لأماناتهم وعهدهم راعون"
+    ]
+  },
+  {
+    "id": "hl-ch5-q06",
+    "chapterId": 5,
+    "questionId": "ch5-q06",
+    "label": "عدّد المظاهر الأربعة للالتزام بالأمانة في المهنة كما وردت في الوحدة...",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "1436",
+      "taj_old"
+    ],
+    "patterns": [
+      "التقيد بتعليمات صاحب العمل",
+      "عدم إفشاء الأسرار المهنية"
+    ]
+  },
+  {
+    "id": "hl-ch6-q03",
+    "chapterId": 6,
+    "questionId": "ch6-q03",
+    "label": "اذكر صور حُسن المعاملة المذكورة في الوحدة السادسة",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
@@ -4322,43 +4571,26 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1444_t3"
     ],
     "patterns": [
-      "فهلا جلس في بيت أبيه أو بيت أمه",
-      "هدايا العمال غلول",
-      "ابن اللتبية"
+      "وليأت إلى الناس الذي يحب أن يؤتى إليه",
+      "وقولوا للناس حسنا"
     ]
   },
   {
-    "id": "hl-ch5-q18",
-    "chapterId": 5,
-    "questionId": "ch5-q18",
-    "label": "ما المجالات الخمسة لعدل الرئيس مع مرؤوسيه، وما الآثار النفسية للعدل...",
+    "id": "hl-ch6-q05",
+    "chapterId": 6,
+    "questionId": "ch6-q05",
+    "label": "ما الواجبان اللذان نصت عليهما المادة الحادية عشرة من نظام الخدمة...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020",
-      "1446_t1"
+      "1436_1437",
+      "1444_t2"
     ],
     "patterns": [
-      "التقويم"
-    ]
-  },
-  {
-    "id": "hl-ch7-q06",
-    "chapterId": 7,
-    "questionId": "ch7-q06",
-    "label": "ما الأساس الذي نصّت عليه المادة الأولى من نظام الخدمة المدنية لشغل...",
-    "priorityTier": 2,
-    "distinctExams": 2,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "1445_t1",
-      "1446_t1"
-    ],
-    "patterns": [
-      "تقارير دورية عن كل موظف",
-      "الكفاءة الفنية والإدارية",
-      "الفصل لأسباب تأديبية"
+      "ينفذ الأوامر الصادرة إليه بدقة وأمانة",
+      "مع الجمهور ورؤسائه وزملائه ومرؤوسيه",
+      "في حدود النظم والتعليمات"
     ]
   },
   {
@@ -4376,24 +4608,6 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "patterns": [
       "الأداء المتكامل من إنسان محترف",
       "الإحكام"
-    ]
-  },
-  {
-    "id": "hl-ch8-q05",
-    "chapterId": 8,
-    "questionId": "ch8-q05",
-    "label": "عدّد أخلاقيات التنظيم الإداري الخمس في الإسلام",
-    "priorityTier": 2,
-    "distinctExams": 2,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "taj_2020",
-      "1446_t1"
-    ],
-    "patterns": [
-      "أخذ أيسرهما ما لم يكن إثما",
-      "الإصلاح بين المتخاصمين",
-      "التعاون والتناصح"
     ]
   },
   {
@@ -4415,28 +4629,28 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch9-q09",
+    "id": "hl-ch9-q08",
     "chapterId": 9,
-    "questionId": "ch9-q09",
-    "label": "ما الآداب الثلاثة التي تلزم المحتسب عند أداء مهمته",
+    "questionId": "ch9-q08",
+    "label": "عرّف الحِسْبَة لغةً واصطلاحاً، واذكر دليلين قرآنيين على أهميتها واثنين...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020",
-      "1445_t1"
+      "1436_1437",
+      "taj_2020"
     ],
     "patterns": [
-      "العفة عن أموال الناس",
-      "الرفق في الاحتساب",
-      "التأني والصبر"
+      "مباشرة الأمر بالمعروف إذا ظهر تركه",
+      "الشيرازي",
+      "الاحتساب"
     ]
   },
   {
-    "id": "hl-ch10-q10",
-    "chapterId": 10,
-    "questionId": "ch10-q10",
-    "label": "عدّد ستاً من الجهات والمواثيق المهنية في المملكة العربية السعودية التي...",
+    "id": "hl-ch11-q04",
+    "chapterId": 11,
+    "questionId": "ch11-q04",
+    "label": "عدّد الوسائل الثماني لترسيخ أخلاقيات المهنة كما وردت في الوحدة الحادية...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
@@ -4445,44 +4659,45 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "taj_2020"
     ],
     "patterns": [
-      "الهيئة السعودية للمهندسين",
-      "أخلاقيات مهنة الطب",
-      "السلوك السياحي"
+      "التقييم المستمر والمحاسبة العادلة",
+      "تصحيح الفهم الديني والوطني",
+      "تنمية الرقابة الذاتية"
     ]
   },
   {
-    "id": "hl-ch11-q09",
+    "id": "hl-ch11-q07",
     "chapterId": 11,
-    "questionId": "ch11-q09",
-    "label": "عرّف «الرضا الوظيفي» واذكر عوامله الرئيسة، ثم بيّن أثر «تطوير مهارات...",
+    "questionId": "ch11-q07",
+    "label": "ما الضوابط الستة التي ينبغي مراعاتها عند صياغة اللوائح الأخلاقية...",
     "priorityTier": 2,
     "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "1436",
-      "taj_old"
-    ],
-    "patterns": [
-      "تقبل الفرد لعمله",
-      "فيما يتقنه"
-    ]
-  },
-  {
-    "id": "hl-ch12-q08",
-    "chapterId": 12,
-    "questionId": "ch12-q08",
-    "label": "عرّف الغش في اللغة/الاصطلاح، وبيّن حكمه الشرعي ومفاسده المتعدية...",
-    "priorityTier": 2,
-    "distinctExams": 2,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "1436",
+      "1436_1437",
       "taj_2020"
     ],
     "patterns": [
-      "إظهار الشيء على غير حقيقته",
-      "من غشنا فليس منا",
-      "لا ضرر ولا ضرار"
+      "اختصار التعليمات",
+      "عبارات قصيرة",
+      "أصول الإسلام"
+    ]
+  },
+  {
+    "id": "hl-ch12-q07",
+    "chapterId": 12,
+    "questionId": "ch12-q07",
+    "label": "كيف عالجت الشريعة الإسلامية جريمتَي السرقة والرشوة وقائياً وعقوبياً",
+    "priorityTier": 2,
+    "distinctExams": 2,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "taj_2020",
+      "1444_t2"
+    ],
+    "patterns": [
+      "الراشي والمرتشي والوسيط",
+      "تأمين حاجات المحتاجين",
+      "الزكاة والصدقات"
     ]
   },
   {
@@ -4522,70 +4737,21 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch5-q09",
-    "chapterId": 5,
-    "questionId": "ch5-q09",
-    "label": "عرّف العفاف لغةً واصطلاحاً، ثم اذكر تقسيم الماوردي لأنواع العفة...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 4,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "الكف عن الحرام والسؤال من الناس",
-      "العفة عن المحارم",
-      "العفة عن المآثم"
-    ]
-  },
-  {
-    "id": "hl-ch5-q05",
-    "chapterId": 5,
-    "questionId": "ch5-q05",
-    "label": "تتضمن الأمانة في أداء المهنة ثلاثة أمور رئيسة",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 3,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "الغاية لا تبرر الوسيلة",
-      "نقض العهد وإفشاء السر",
-      "التصرف في المهنة"
-    ]
-  },
-  {
-    "id": "hl-ch2-q04",
-    "chapterId": 2,
-    "questionId": "ch2-q04",
-    "label": "ما معنى أن تكون الأمة المسلمة «خير أمة» عند ابن كثير، وما علاقة ذلك...",
-    "priorityTier": 3,
-    "distinctExams": 1,
+    "id": "hl-ch12-q20",
+    "chapterId": 12,
+    "questionId": "ch12-q20",
+    "label": "قارن بين نطاق حفظ سر الوظيفة في نظام الخدمة المدنية ونطاق التزام الموظف...",
+    "priorityTier": 2,
+    "distinctExams": 2,
     "totalOccurrences": 2,
     "examCodes": [
-      "taj_2020"
+      "taj_2020",
+      "1445_t1"
     ],
     "patterns": [
-      "القوة الاقتصادية العاشرة",
-      "اليابان"
-    ]
-  },
-  {
-    "id": "hl-ch5-q02",
-    "chapterId": 5,
-    "questionId": "ch5-q02",
-    "label": "ذكر ابن الجوزي أن الأمانة في القرآن تأتي على ثلاثة أوجه",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "لا تخونوا الله والرسول وتخونوا أماناتكم",
-      "إن خير من استأجرت القوي الأمين",
-      "أن تؤدوا الأمانات إلى أهلها"
+      "الانحرافات المالية",
+      "الأموال العامة",
+      "الخدمة المدنية"
     ]
   },
   {
@@ -4606,10 +4772,27 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch5-q15",
+    "id": "hl-ch5-q17",
     "chapterId": 5,
-    "questionId": "ch5-q15",
-    "label": "ما معنى أن العدل في الإسلام «عدل مطلق»",
+    "questionId": "ch5-q17",
+    "label": "للعدل في أداء الوظيفة أربعة جوانب",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 2,
+    "examCodes": [
+      "1446_t1"
+    ],
+    "patterns": [
+      "بين الموظفين بعضهم مع بعض",
+      "عدل الموظف مع المستفيدين",
+      "تعامل الموظفين مع رئيسهم"
+    ]
+  },
+  {
+    "id": "hl-ch9-q13",
+    "chapterId": 9,
+    "questionId": "ch9-q13",
+    "label": "عدّد مهمات الحِسْبَة الخمس في الجانب الاقتصادي",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 2,
@@ -4617,16 +4800,16 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "taj_2020"
     ],
     "patterns": [
-      "إن المقسطين عند الله على منابر من نور",
-      "يعدلون في حكمهم وأهليهم وما ولوا",
-      "كونوا قوامين بالقسط شهداء لله"
+      "النظام الأساسي للحكم",
+      "المكاييل والموازين",
+      "المعاملات المحرمة"
     ]
   },
   {
-    "id": "hl-ch10-q01",
+    "id": "hl-ch10-q04",
     "chapterId": 10,
-    "questionId": "ch10-q01",
-    "label": "علّل سبب اختيار ميثاق أخلاقيات مهنة التعليم للدراسة في الوحدة العاشرة...",
+    "questionId": "ch10-q04",
+    "label": "ما الغاية العامة والوسائل الثلاث التي نصّت عليها المادة الثانية من...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 2,
@@ -4634,43 +4817,9 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "taj_2020"
     ],
     "patterns": [
-      "أوسع مجالات التوظيف",
-      "مقدمة وثمان مواد",
-      "وظيفة التدريب"
-    ]
-  },
-  {
-    "id": "hl-ch12-q09",
-    "chapterId": 12,
-    "questionId": "ch12-q09",
-    "label": "عدّد المظاهر الأربعة للغش في أداء الوظيفة كما وردت في الوحدة الثانية...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 2,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "غير متفق مع الواقع",
-      "منصبا ليس أهلا له",
-      "الغش في الاختبارات"
-    ]
-  },
-  {
-    "id": "hl-ch1-q02",
-    "chapterId": 1,
-    "questionId": "ch1-q02",
-    "label": "فرّق بين مصطلحي بفتح الخاء و بضم الخاء من حيث الأصل والمعنى.",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1444_t3"
-    ],
-    "patterns": [
-      "في الأصل واحد",
-      "المدركة بالبصيرة",
-      "المدركة بالبصر"
+      "تعزيز انتماء المعلم",
+      "مكانة المعلم",
+      "حفز المعلم"
     ]
   },
   {
@@ -4699,7 +4848,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1446_t1"
+      "1444_t2"
     ],
     "patterns": [
       "ما شيء أثقل في ميزان المؤمن يوم القيامة من خلق حسن",
@@ -4707,10 +4856,10 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch1-q09",
+    "id": "hl-ch1-q12",
     "chapterId": 1,
-    "questionId": "ch1-q09",
-    "label": "اشرح كيف ترتبط الأخلاق بالعقيدة الإسلامية، وكيف يمثل التوحيد غاية العدل...",
+    "questionId": "ch1-q12",
+    "label": "ما صلة الأخلاق بدعوة النبي ﷺ، وما الدليل القرآني على أثر الرفق واللين...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -4718,26 +4867,8 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1444_t3"
     ],
     "patterns": [
-      "ولقد بعثنا في كل أمة رسولا أن اعبدوا الله واجتنبوا الطاغوت",
-      "تثمر في القلب حب كل ما يحبه الله",
-      "وضع للعبادة في موضعها الحق"
-    ]
-  },
-  {
-    "id": "hl-ch1-q17",
-    "chapterId": 1,
-    "questionId": "ch1-q17",
-    "label": "بمَ تميزت الشرائع الإسلامية النظمية في عنايتها بالأخلاق مقارنة بالنظم...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "الاقتصاد والتجارة",
-      "الأسرة والتربية",
-      "السياسة والحكم"
+      "فظا غليظ القلب لانفضوا من حولك",
+      "فبما رحمة من الله لنت لهم"
     ]
   },
   {
@@ -4758,18 +4889,36 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch1-q21",
-    "chapterId": 1,
-    "questionId": "ch1-q21",
-    "label": "ما الضوابط الأخلاقية التي أرساها الإسلام في مجال التوزيع والتملك...",
+    "id": "hl-ch2-q04",
+    "chapterId": 2,
+    "questionId": "ch2-q04",
+    "label": "ما معنى أن تكون الأمة المسلمة «خير أمة» عند ابن كثير، وما علاقة ذلك...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1444_t3"
+      "taj_2020"
     ],
     "patterns": [
-      "آكل الربا وموكله"
+      "القوة الاقتصادية العاشرة",
+      "اليابان"
+    ]
+  },
+  {
+    "id": "hl-ch2-q06",
+    "chapterId": 2,
+    "questionId": "ch2-q06",
+    "label": "استدل بثلاث آيات قرآنية تحث على العمل والسعي لطلب الرزق من غير سورة...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_old"
+    ],
+    "patterns": [
+      "فإذا قضيت الصلاة فانتشروا في الأرض وابتغوا من فضل الله",
+      "وجعلنا لكم فيها معايش",
+      "جعل لكم الأرض ذلولا"
     ]
   },
   {
@@ -4789,10 +4938,10 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch2-q14",
+    "id": "hl-ch2-q10",
     "chapterId": 2,
-    "questionId": "ch2-q14",
-    "label": "ما الشاهد النبوي الذي استند إليه المنهج في مشروعية القروض الحسنة وإعانة...",
+    "questionId": "ch2-q10",
+    "label": "ما الحكمة التي ذكرها ابن حجر في تخصيص نبي الله داود عليه السلام بالذكر...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -4800,25 +4949,73 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "taj_2020"
     ],
     "patterns": [
-      "ومن يسر على معسر يسر الله عليه في الدنيا والآخرة",
-      "من نفس عن مؤمن كربة",
-      "كرب يوم القيامة"
+      "ابتغى الأكل من طريق الأفضل",
+      "خليفة في الأرض",
+      "من الحاجة"
     ]
   },
   {
-    "id": "hl-ch2-q19",
+    "id": "hl-ch2-q16",
     "chapterId": 2,
-    "questionId": "ch2-q19",
-    "label": "كيف يُسهم تأهيل الشباب لسوق العمل في علاج مشكلة البطالة كما عرضته...",
+    "questionId": "ch2-q16",
+    "label": "اذكر أربعاً من المهن والحرف التي عمل بها الأنبياء عليهم السلام كما وردت...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_old"
+      "1444_t2"
     ],
     "patterns": [
-      "الموارد البشرية الوطنية",
-      "البرامج التدريبية"
+      "على قراريط"
+    ]
+  },
+  {
+    "id": "hl-ch2-q18",
+    "chapterId": 2,
+    "questionId": "ch2-q18",
+    "label": "قارن بين دلالة حديث «لأن يحتطب أحدكم حزمة على ظهره...» وحديث «إن قامت...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1436_1437"
+    ],
+    "patterns": [
+      "الحث على الزراعة"
+    ]
+  },
+  {
+    "id": "hl-ch3-q02",
+    "chapterId": 3,
+    "questionId": "ch3-q02",
+    "label": "ما المقصود بشرط «كون العمل مشروعاً»",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1444_t3"
+    ],
+    "patterns": [
+      "العمل بذاته والهدف منه",
+      "آكل الربا وموكله",
+      "ويل للمطففين"
+    ]
+  },
+  {
+    "id": "hl-ch3-q04",
+    "chapterId": 3,
+    "questionId": "ch3-q04",
+    "label": "كيف أكدت المادة الثالثة والستون من نظام العمل السعودي شرط مشروعية العمل",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1444_t2"
+    ],
+    "patterns": [
+      "منع دخول أي مادة محرمة شرعا",
+      "العقوبات المقررة في النظام",
+      "أماكن العمل"
     ]
   },
   {
@@ -4839,6 +5036,21 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
+    "id": "hl-ch3-q18",
+    "chapterId": 3,
+    "questionId": "ch3-q18",
+    "label": "بمَ تضمن المادة من نظام العمل السعودي حماية العامل من تعسف صاحب العمل",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "patterns": [
+      "سلوك مخل بالآداب"
+    ]
+  },
+  {
     "id": "hl-ch4-q02",
     "chapterId": 4,
     "questionId": "ch4-q02",
@@ -4853,52 +5065,6 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "التعاون والعلم وحسن السمعة",
       "الرحمة والإحسان والرعاية",
       "الإتقان والنصح واللياقة"
-    ]
-  },
-  {
-    "id": "hl-ch4-q03",
-    "chapterId": 4,
-    "questionId": "ch4-q03",
-    "label": "ما الأخلاقيات المهنية الثماني المقررة في المنهج",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_old"
-    ],
-    "patterns": [
-      "حسن التعامل"
-    ]
-  },
-  {
-    "id": "hl-ch4-q05",
-    "chapterId": 4,
-    "questionId": "ch4-q05",
-    "label": "عرّف الإخلاص لغةً واصطلاحاً.",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1446_t1"
-    ],
-    "patterns": [
-      "إفراد الله سبحانه بالقصد في الطاعة"
-    ]
-  },
-  {
-    "id": "hl-ch4-q06",
-    "chapterId": 4,
-    "questionId": "ch4-q06",
-    "label": "اذكر شرطَي قبول العمل اللذين بيّنهما الفُضيل بن عياض في تفسير قوله...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "أخلصه وأصوبه",
-      "على السنة"
     ]
   },
   {
@@ -4919,20 +5085,37 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch4-q10",
+    "id": "hl-ch4-q08",
     "chapterId": 4,
-    "questionId": "ch4-q10",
-    "label": "وضّح أثر الإخلاص في أربع مهن مختلفة.",
+    "questionId": "ch4-q08",
+    "label": "لخّص ما قرّره الإمامان ابن القيم والمناوي في أهمية النية وأثر الإخلاص...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_old"
+      "1444_t2"
     ],
     "patterns": [
-      "الزارع والصانع والمهندس",
-      "فضل الرباط والشهادة",
-      "اطلاع الله عليه"
+      "يصح بصحتها ويفسد بفسادها",
+      "الظاهر عنوان الباطن",
+      "روح العمل وقائده"
+    ]
+  },
+  {
+    "id": "hl-ch4-q13",
+    "chapterId": 4,
+    "questionId": "ch4-q13",
+    "label": "اذكر أدلة منزلة الصدق من القرآن والسنة، وما قرره الراغب الأصفهاني في...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "patterns": [
+      "عليكم بالصدق فإن الصدق يهدي إلى البر",
+      "هذا يوم ينفع الصادقين صدقهم",
+      "والذي جاء بالصدق وصدق به"
     ]
   },
   {
@@ -4953,6 +5136,40 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
+    "id": "hl-ch4-q19",
+    "chapterId": 4,
+    "questionId": "ch4-q19",
+    "label": "اذكر الحديث النبوي الوارد في الصدق في المعاملة والبيع والشراء، وبيّن...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "patterns": [
+      "كتما وكذبا محقت بركة بيعهما",
+      "صدقا وبينا بورك لهما",
+      "البيعان بالخيار"
+    ]
+  },
+  {
+    "id": "hl-ch5-q07",
+    "chapterId": 5,
+    "questionId": "ch5-q07",
+    "label": "بيّن ما أكده نظام الخدمة المدنية في المادتين و، وما نص عليه نظام العمل...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1445_t1"
+    ],
+    "patterns": [
+      "يخصص وقت العمل لأداء واجبات وظيفته",
+      "إساءة استعمال السلطة الوظيفية",
+      "يعيد المواد غير المستهلكة"
+    ]
+  },
+  {
     "id": "hl-ch5-q14",
     "chapterId": 5,
     "questionId": "ch5-q14",
@@ -4970,10 +5187,10 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch6-q01",
-    "chapterId": 6,
-    "questionId": "ch6-q01",
-    "label": "عرّف خُلُق «حُسن التعامل» في الإسلام، وبيّن ضمان استمرارية الالتزام به...",
+    "id": "hl-ch5-q18",
+    "chapterId": 5,
+    "questionId": "ch5-q18",
+    "label": "ما المجالات الخمسة لعدل الرئيس مع مرؤوسيه، وما الآثار النفسية للعدل...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -4981,26 +5198,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "taj_2020"
     ],
     "patterns": [
-      "الموقف الحسن الثابت الصادق",
-      "يكفل الرفق بالمتعاملين",
-      "في سائر المعاملات"
-    ]
-  },
-  {
-    "id": "hl-ch6-q02",
-    "chapterId": 6,
-    "questionId": "ch6-q02",
-    "label": "استدل من القرآن الكريم ومن السنة النبوية بثلاثة أدلة على وجوب اللطف في...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "إن الرفق لا يكون في شيء إلا زانه ولا ينزع من شيء إلا شانه",
-      "وقل لعبادي يقولوا التي هي أحسن",
-      "فبما رحمة من الله لنت لهم"
+      "التقويم"
     ]
   },
   {
@@ -5021,6 +5219,21 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
+    "id": "hl-ch6-q07",
+    "chapterId": 6,
+    "questionId": "ch6-q07",
+    "label": "لماذا قرن الله التعاون بالتقوى في قوله: ﴿وَتَعَاوَنُوا عَلَى الْبِرِّ...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "taj_2020"
+    ],
+    "patterns": [
+      "في التقوى رضا الله وفي البر رضا الناس"
+    ]
+  },
+  {
     "id": "hl-ch6-q12",
     "chapterId": 6,
     "questionId": "ch6-q12",
@@ -5029,7 +5242,7 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1444_t3"
+      "taj_2020"
     ],
     "patterns": [
       "من سن في الإسلام سنة حسنة فله أجرها وأجر من عمل بها بعده",
@@ -5053,26 +5266,26 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch7-q05",
+    "id": "hl-ch7-q03",
     "chapterId": 7,
-    "questionId": "ch7-q05",
-    "label": "كيف يبلغ الموظف والعامل درجة الكفاءة المهنية",
+    "questionId": "ch7-q03",
+    "label": "لماذا لم يولِّ النبي ﷺ أبا ذر الغفاري الإمارة رغم شهادته له بأنه أصدق...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "1436"
+      "1445_t1"
     ],
     "patterns": [
-      "المعرفة المتخصصة بالعمل",
-      "المرونة في التعامل"
+      "لا تأمرن على اثنين",
+      "إني أراك ضعيفا"
     ]
   },
   {
-    "id": "hl-ch7-q08",
+    "id": "hl-ch7-q04",
     "chapterId": 7,
-    "questionId": "ch7-q08",
-    "label": "استدل بحديثين نبويين على محبة الله لإتقان العمل وشمول الإحسان لكل شيء.",
+    "questionId": "ch7-q04",
+    "label": "نقل المنهج عن الإمام الذهبي قائمةً في كفاءات الأمة المتخصصة",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -5080,33 +5293,65 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1444_t3"
     ],
     "patterns": [
-      "إن الله يحب إذا عمل أحدكم عملا أن يتقنه",
-      "إن الله كتب الإحسان على كل شيء",
-      "فأحسنوا الذبح"
+      "خالد بن الوليد",
+      "أبي بن كعب"
     ]
   },
   {
-    "id": "hl-ch8-q06",
-    "chapterId": 8,
-    "questionId": "ch8-q06",
-    "label": "عرّف التوجيه الإداري، وعدّد أخلاقياته الخمس في الإدارة الإسلامية مع...",
+    "id": "hl-ch7-q18",
+    "chapterId": 7,
+    "questionId": "ch7-q18",
+    "label": "كيف نعالج كلاً من «عدم النظر إلى قيمة العمل» و«الجهل بمتطلبات العمل...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_2020"
+      "1445_t1"
     ],
     "patterns": [
-      "إرشاد الموظف إلى أفضل السبل لأداء عمله وتنفيذ القرارات",
-      "التثبت والتحقق",
-      "اسمعوا وأطيعوا"
+      "السبب الرئيس بعد توفيق الله في الإنتاج والنجاح",
+      "تعظيم قيمة العمل",
+      "تنمية القدرات"
     ]
   },
   {
-    "id": "hl-ch8-q09",
-    "chapterId": 8,
-    "questionId": "ch8-q09",
-    "label": "ما دلالة قوله تعالى: ﴿يَا أَيُّهَا الَّذِينَ آمَنُوا إِن جَاءَكُمْ...",
+    "id": "hl-ch9-q03",
+    "chapterId": 9,
+    "questionId": "ch9-q03",
+    "label": "عدّد الآداب الخمسة التي ذكرها الإمام ابن جماعة ليتحلى بها المعلم في...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1444_t3"
+    ],
+    "patterns": [
+      "التحلي بمكارم الأخلاق",
+      "عاملا بعلمه",
+      "صيانة العلم"
+    ]
+  },
+  {
+    "id": "hl-ch9-q07",
+    "chapterId": 9,
+    "questionId": "ch9-q07",
+    "label": "ما الوصية البليغة التي وجّهها يعقوب بن إسحاق الكندي إلى الأطباء في...",
+    "priorityTier": 3,
+    "distinctExams": 1,
+    "totalOccurrences": 1,
+    "examCodes": [
+      "1445_t1"
+    ],
+    "patterns": [
+      "فليس عن الأنفس عوض",
+      "سبب تلفه وموته"
+    ]
+  },
+  {
+    "id": "hl-ch9-q09",
+    "chapterId": 9,
+    "questionId": "ch9-q09",
+    "label": "ما الآداب الثلاثة التي تلزم المحتسب عند أداء مهمته",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -5114,64 +5359,16 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "1444_t2"
     ],
     "patterns": [
-      "المعلومة الصادقة"
+      "العفة عن أموال الناس",
+      "التأني والصبر",
+      "الهدايا"
     ]
   },
   {
-    "id": "hl-ch9-q04",
-    "chapterId": 9,
-    "questionId": "ch9-q04",
-    "label": "اذكر خمسة من آداب العالم في درسه كما نصّ عليها ابن جماعة في كتابه.",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_old"
-    ],
-    "patterns": [
-      "الغلط تحت اللغط",
-      "ملازمة الإنصاف",
-      "اعتدال الصوت"
-    ]
-  },
-  {
-    "id": "hl-ch9-q06",
-    "chapterId": 9,
-    "questionId": "ch9-q06",
-    "label": "ذكر الطبيب المسلم علي بن رضوان سبع خصال ينبغي أن تجتمع في الطبيب",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1446_t1"
-    ],
-    "patterns": [
-      "علاج الفقراء أكثر من الأغنياء",
-      "إبراء المرضى أكثر من الأجرة",
-      "لا يبوح بشيء من أمراضهم"
-    ]
-  },
-  {
-    "id": "hl-ch9-q08",
-    "chapterId": 9,
-    "questionId": "ch9-q08",
-    "label": "عرّف الحِسْبَة لغةً واصطلاحاً، واذكر دليلين قرآنيين على أهميتها واثنين...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "taj_2020"
-    ],
-    "patterns": [
-      "مباشرة الأمر بالمعروف إذا ظهر تركه",
-      "الشيرازي"
-    ]
-  },
-  {
-    "id": "hl-ch10-q08",
+    "id": "hl-ch10-q01",
     "chapterId": 10,
-    "questionId": "ch10-q08",
-    "label": "ما الواجبات الخمسة للمعلم تجاه المجتمع كما نصّت عليها المادة السادسة من...",
+    "questionId": "ch10-q01",
+    "label": "علّل سبب اختيار ميثاق أخلاقيات مهنة التعليم للدراسة في الوحدة العاشرة...",
     "priorityTier": 3,
     "distinctExams": 1,
     "totalOccurrences": 1,
@@ -5179,7 +5376,9 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
       "taj_2020"
     ],
     "patterns": [
-      "الحكمة ضالة المؤمن"
+      "أوسع مجالات التوظيف",
+      "مقدمة وثمان مواد",
+      "وظيفة التدريب"
     ]
   },
   {
@@ -5229,23 +5428,6 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch11-q07",
-    "chapterId": 11,
-    "questionId": "ch11-q07",
-    "label": "ما الضوابط الستة التي ينبغي مراعاتها عند صياغة اللوائح الأخلاقية...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1436_1437"
-    ],
-    "patterns": [
-      "اختصار التعليمات",
-      "عبارات قصيرة",
-      "أصول الإسلام"
-    ]
-  },
-  {
     "id": "hl-ch11-q08",
     "chapterId": 11,
     "questionId": "ch11-q08",
@@ -5254,25 +5436,10 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "distinctExams": 1,
     "totalOccurrences": 1,
     "examCodes": [
-      "taj_2020"
+      "1436_1437"
     ],
     "patterns": [
       "قياس الالتزام الأخلاقي"
-    ]
-  },
-  {
-    "id": "hl-ch11-q13",
-    "chapterId": 11,
-    "questionId": "ch11-q13",
-    "label": "ما الدور الوقائي للرقابة الذاتية عندما تغيب أعين البشر، وكيف تجسّد ذلك...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1444_t2"
-    ],
-    "patterns": [
-      "تنمية الرقابة الذاتية"
     ]
   },
   {
@@ -5291,23 +5458,6 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     ]
   },
   {
-    "id": "hl-ch12-q12",
-    "chapterId": 12,
-    "questionId": "ch12-q12",
-    "label": "عرّف الوساطة السيئة، واذكر الضابط الفاصل بين الشفاعة الحسنة والشفاعة...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1445_t1"
-    ],
-    "patterns": [
-      "مساعدة شخص آخر في الحصول على حق ليس مستحقا له",
-      "إعفاؤه من حق يجب القيام به",
-      "دون ما لم يأذن فيه"
-    ]
-  },
-  {
     "id": "hl-ch12-q17",
     "chapterId": 12,
     "questionId": "ch12-q17",
@@ -5321,23 +5471,6 @@ export const EXAM_CONCEPT_HIGHLIGHTS: ExamConceptHighlight[] = [
     "patterns": [
       "يشح باليسير من ماله",
       "عظم الضرر"
-    ]
-  },
-  {
-    "id": "hl-ch12-q20",
-    "chapterId": 12,
-    "questionId": "ch12-q20",
-    "label": "قارن بين نطاق حفظ سر الوظيفة في نظام الخدمة المدنية ونطاق التزام الموظف...",
-    "priorityTier": 3,
-    "distinctExams": 1,
-    "totalOccurrences": 1,
-    "examCodes": [
-      "1444_t3"
-    ],
-    "patterns": [
-      "الانحرافات المالية",
-      "الخدمة المدنية",
-      "الأموال العامة"
     ]
   }
 ];

@@ -8,6 +8,8 @@ import {
   PRIORITY_TIER_META,
   PriorityTier,
   QUESTION_FREQUENCY_MAP,
+  TOTAL_BANK_RAW_COUNT,
+  TOTAL_BANK_UNIQUE_COUNT,
   TOTAL_PAST_EXAM_OCCURRENCES,
   getQuestionFrequency,
 } from '../data/examFrequency';
@@ -148,15 +150,16 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
             <IconAward size={15} />
             <span>
               مرجع الاختبارات السابقة ({PAST_EXAM_SOURCES.length} نماذج وتجميعات ·{' '}
-              {TOTAL_PAST_EXAM_OCCURRENCES} ظهوراً اختبارياً)
+              {TOTAL_BANK_RAW_COUNT} سؤالاً خاماً / {TOTAL_BANK_UNIQUE_COUNT} بعد دمج المكرر الحرفي)
             </span>
           </div>
           <h2 className="section-title" style={{ marginTop: '6px' }}>
             دليل الأولويات وألوان التظليل في المنصة
           </h2>
           <p className="muted-text" style={{ margin: '4px 0 0' }}>
-            حُلِّلت أسئلة{' '}
-            <strong>{PAST_EXAM_SOURCES.map((s) => s.shortLabel).join(' · ')}</strong> لترتيب
+            حُلِّلت جميع أسئلة{' '}
+            <strong>{PAST_EXAM_SOURCES.map((s) => s.shortLabel).join(' · ')}</strong> ({TOTAL_BANK_RAW_COUNT}{' '}
+            سؤالاً خاماً ← {TOTAL_BANK_UNIQUE_COUNT} سؤال بنك موثق ومرتبط بموضوعات المنهج الـ {ALL_QUESTIONS.length}) لترتيب
             الأسئلة والوحدات حسب التكرار الفعلي، مع ربط المصطلحات والمفاهيم داخل{' '}
             <strong>المادة العلمية</strong> بألوان تظليل مطابقة لأولويتها في الاختبار.
           </p>
@@ -440,7 +443,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
                 <th>الأولوية</th>
                 <th>الوحدة</th>
                 <th>أهم الموضوعات المتكررة</th>
-                <th>أسئلة الاختبارات</th>
+                <th>أسئلة البنوك / المنهج</th>
                 <th>إجمالي التكرارات</th>
                 <th>الوزن</th>
                 <th>إتقانك</th>
@@ -475,12 +478,12 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
                       </div>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {st.matchedQuestions}/{st.totalQuestions}
-                      {st.tier1Count > 0 && (
-                        <span className="muted-text" style={{ fontSize: '0.76rem', display: 'block' }}>
-                          ({st.tier1Count} أسئلة قصوى)
-                        </span>
-                      )}
+                      <div>
+                        <strong>{st.bankQuestionCount}</strong> بنك ({st.rawBankCount} خام)
+                      </div>
+                      <span className="muted-text" style={{ fontSize: '0.76rem', display: 'block' }}>
+                        {st.matchedQuestions}/{st.totalQuestions} منهج · {st.tier1Count} قصوى
+                      </span>
                     </td>
                     <td style={{ whiteSpace: 'nowrap', fontWeight: 700 }}>
                       {st.totalOccurrences}×

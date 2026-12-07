@@ -3,6 +3,7 @@ import { Footer } from './components/Footer';
 import { AppView, Header } from './components/Header';
 import { OnboardingModal } from './components/OnboardingModal';
 import { ALL_QUESTIONS } from './data/questions';
+import { BANK_EXAM_QUESTIONS } from './data/questions/bankQuestions';
 import { PriorityTier } from './data/examFrequency';
 import { NextGuidance, useStudentProfile } from './store/profileStore';
 import { trackEvent } from './utils/analytics';
@@ -36,6 +37,8 @@ export const App: React.FC = () => {
     status: 'all',
     priorityTier: 'all',
     sortByPriority: false,
+    mode: 'guided',
+    bankSource: 'all',
   });
 
   const {
@@ -92,6 +95,8 @@ export const App: React.FC = () => {
     priorityTier?: PriorityTier | 'all';
     sortByPriority?: boolean;
     focusQuestionId?: string;
+    mode?: 'guided' | 'bank';
+    bankSource?: string;
   }) => {
     setPracticeFilters({
       chapterId: opts?.chapterId ?? 'goal',
@@ -100,16 +105,22 @@ export const App: React.FC = () => {
       priorityTier: opts?.priorityTier ?? 'all',
       sortByPriority: opts?.sortByPriority ?? false,
       focusQuestionId: opts?.focusQuestionId,
+      mode: opts?.mode ?? 'guided',
+      bankSource: opts?.bankSource ?? 'all',
     });
     navigate('practice');
   };
 
   const handleExecuteGuidance = (guidance: NextGuidance) => {
     if (guidance.type === 'retry') {
+      const targetIsBank =
+        guidance.targetQuestionId?.startsWith('bank-') ||
+        (analytics.weakCurriculumIds.length === 0 && analytics.weakBankIds.length > 0);
       handleOpenPractice({
         chapterId: 'all',
         status: 'weak',
         focusQuestionId: guidance.targetQuestionId,
+        mode: targetIsBank ? 'bank' : 'guided',
       });
     } else if (guidance.type === 'study') {
       navigate('study', guidance.targetChapterId ?? profile.student.examGoalChapters[0] ?? 1);
@@ -159,10 +170,18 @@ export const App: React.FC = () => {
               examReadinessPercent={analytics.examReadinessPercent}
               goalMasteredQuestions={analytics.goalMasteredQuestions}
               goalTotalQuestions={analytics.goalTotalQuestions}
+              bankTotalQuestions={analytics.bankTotalQuestions}
+              bankMasteredQuestions={analytics.bankMasteredQuestions}
+              bankMasteryPercent={analytics.bankMasteryPercent}
+              goalBankTotal={analytics.goalBankTotal}
+              goalBankMastered={analytics.goalBankMastered}
               dailyGoal={profile.student.dailyGoal}
               todayCount={analytics.todayCount}
               streakDays={analytics.streakDays}
               retryCount={analytics.weakCount}
+              retryPreferBank={
+                analytics.weakCurriculumIds.length === 0 && analytics.weakBankIds.length > 0
+              }
               questionProgress={profile.questionProgress}
               chapterStats={analytics.chapterStats}
               nextGuidance={analytics.nextGuidance}
@@ -221,10 +240,12 @@ export const App: React.FC = () => {
               onResetProfile={resetProfile}
               onReviewQuestion={(qId) => {
                 const q = ALL_QUESTIONS.find((item) => item.id === qId);
+                const bq = BANK_EXAM_QUESTIONS.find((item) => item.id === qId);
                 handleOpenPractice({
-                  chapterId: q?.chapterId ?? 'all',
+                  chapterId: q?.chapterId ?? bq?.chapterId ?? 'all',
                   status: 'all',
                   focusQuestionId: qId,
+                  mode: bq && !q ? 'bank' : 'guided',
                 });
               }}
             />

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { CHAPTERS } from '../data/chapters';
 import { ALL_QUESTIONS, CATEGORY_LABELS } from '../data/questions';
+import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
 import { RecentAttempt, StudentInfo } from '../store/profileStore';
 import { QuestionCategory } from '../types/ic107';
 import {
@@ -271,19 +272,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="weak-list">
             {weakQuestionIds.slice(0, 15).map((qId) => {
               const q = ALL_QUESTIONS.find((item) => item.id === qId);
-              if (!q) return null;
+              const bq = !q ? BANK_EXAM_QUESTIONS.find((item) => item.id === qId) : undefined;
+              if (!q && !bq) return null;
+              const chId = q?.chapterId ?? bq!.chapterId;
+              const sub = q ? q.pageRef : bq!.bankSource;
+              const text = q ? q.prompt : bq!.stem;
               return (
                 <div key={qId} className="weak-item">
                   <div>
                     <div className="muted-text" style={{ fontSize: '0.82rem' }}>
-                      الوحدة {q.chapterId} · {q.pageRef}
+                      الوحدة {chId} · {sub}
                     </div>
-                    <div>{q.prompt}</div>
+                    <div>{text}</div>
                   </div>
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"
-                    onClick={() => onReviewQuestion(q.id)}
+                    onClick={() => onReviewQuestion(qId)}
                   >
                     <span>أعد الحل الآن</span>
                     <IconArrowLeft size={14} />
@@ -319,11 +324,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <tbody>
                   {recentAttempts.slice(0, 15).map((att, idx) => {
                     const q = ALL_QUESTIONS.find((item) => item.id === att.questionId);
+                    const bq = !q
+                      ? BANK_EXAM_QUESTIONS.find((item) => item.id === att.questionId)
+                      : undefined;
+                    const label = q?.prompt ?? bq?.stem;
                     return (
                       <tr key={`${att.questionId}-${idx}`}>
                         <td>
-                          {q
-                            ? q.prompt.slice(0, 62) + (q.prompt.length > 62 ? '...' : '')
+                          {label
+                            ? label.slice(0, 62) + (label.length > 62 ? '...' : '')
                             : att.questionId}
                         </td>
                         <td>الوحدة {att.chapterId}</td>
@@ -354,11 +363,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="mobile-attempt-cards">
               {recentAttempts.slice(0, 12).map((att, idx) => {
                 const q = ALL_QUESTIONS.find((item) => item.id === att.questionId);
+                const bq = !q
+                  ? BANK_EXAM_QUESTIONS.find((item) => item.id === att.questionId)
+                  : undefined;
+                const label = q?.prompt ?? bq?.stem;
                 return (
                   <div key={`${att.questionId}-m-${idx}`} className="attempt-mobile-card">
                     <div style={{ fontWeight: 600, fontSize: '0.94rem' }}>
-                      {q
-                        ? q.prompt.slice(0, 80) + (q.prompt.length > 80 ? '...' : '')
+                      {label
+                        ? label.slice(0, 80) + (label.length > 80 ? '...' : '')
                         : att.questionId}
                     </div>
                     <div className="attempt-mobile-meta">

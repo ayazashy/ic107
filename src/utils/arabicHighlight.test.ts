@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../data/chapters';
 import { ALL_QUESTIONS } from '../data/questions';
-import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
+import {
+  BANK_EXAM_QUESTIONS,
+  BANK_SOURCE_SUMMARY,
+  TOTAL_BANK_DEDUP_QUESTIONS,
+  TOTAL_BANK_RAW_QUESTIONS,
+  VERBATIM_BANK_MCQ_MAP,
+} from '../data/questions/bankQuestions';
 import {
   CHAPTER_PRIORITY_STATS,
   EXAM_CONCEPT_HIGHLIGHTS,
@@ -67,14 +73,41 @@ describe('Exam Concept Highlighter & Priority Data', () => {
       expect(concept.patterns.length).toBeGreaterThanOrEqual(1);
     }
 
-    expect(BANK_EXAM_QUESTIONS.length).toBeGreaterThanOrEqual(90);
+    expect(BANK_EXAM_QUESTIONS.length).toBe(425);
+    expect(TOTAL_BANK_DEDUP_QUESTIONS).toBe(425);
+    expect(TOTAL_BANK_RAW_QUESTIONS).toBe(476);
+    expect(BANK_SOURCE_SUMMARY.length).toBe(8);
+    expect(
+      BANK_SOURCE_SUMMARY.reduce((acc, s) => acc + s.rawCount, 0)
+    ).toBe(476);
+    expect(
+      BANK_EXAM_QUESTIONS.reduce((acc, b) => acc + b.rawOccurrences, 0)
+    ).toBe(476);
+
+    const bankIds = new Set<string>();
     for (const b of BANK_EXAM_QUESTIONS) {
+      expect(bankIds.has(b.id)).toBe(false);
+      bankIds.add(b.id);
       expect(b.options.length).toBe(3);
-      expect(new Set(b.options).size).toBe(3);
+      expect(new Set(b.options.map((o) => o.trim())).size).toBe(3);
       expect(b.correctIndex).toBeGreaterThanOrEqual(0);
       expect(b.correctIndex).toBeLessThanOrEqual(2);
       expect(b.chapterId).toBeGreaterThanOrEqual(1);
       expect(b.chapterId).toBeLessThanOrEqual(12);
+      expect(b.explanation.trim().length).toBeGreaterThan(5);
+      expect(b.bankSources.length).toBeGreaterThanOrEqual(1);
+      if (b.linkedQuestionId) {
+        expect(qIds.has(b.linkedQuestionId)).toBe(true);
+      }
+    }
+
+    for (const [linkedId, mcq] of Object.entries(VERBATIM_BANK_MCQ_MAP)) {
+      expect(qIds.has(linkedId)).toBe(true);
+      expect(mcq.options.length).toBe(3);
+      expect(new Set(mcq.options.map((o) => o.trim())).size).toBe(3);
+      expect(mcq.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(mcq.correctIndex).toBeLessThanOrEqual(2);
+      expect(Boolean(mcq.bankSource)).toBe(true);
     }
   });
 });

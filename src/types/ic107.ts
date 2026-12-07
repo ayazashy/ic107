@@ -41,6 +41,22 @@ export interface McqData {
   explanation: string;
   /** Exact past-exam bank source label when stem & 3 options are verbatim from banks */
   bankSource?: string;
+  /** All exam sources where this verbatim bank card appeared */
+  bankSources?: string[];
+}
+
+export interface BankExamQuestion {
+  id: string;
+  chapterId: number;
+  linkedQuestionId?: string;
+  bankSource: string;
+  bankSources: string[];
+  examCodes: string[];
+  rawOccurrences: number;
+  stem: string;
+  options: [string, string, string];
+  correctIndex: 0 | 1 | 2;
+  explanation: string;
 }
 
 export interface EssayQuestion {

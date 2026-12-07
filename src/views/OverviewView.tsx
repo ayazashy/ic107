@@ -36,10 +36,16 @@ interface OverviewViewProps {
   examReadinessPercent: number;
   goalMasteredQuestions: number;
   goalTotalQuestions: number;
+  bankTotalQuestions: number;
+  bankMasteredQuestions: number;
+  bankMasteryPercent: number;
+  goalBankTotal: number;
+  goalBankMastered: number;
   dailyGoal: number;
   todayCount: number;
   streakDays: number;
   retryCount: number;
+  retryPreferBank?: boolean;
   questionProgress: Record<string, QuestionProgress>;
   chapterStats: ChapterStat[];
   nextGuidance: NextGuidance;
@@ -51,6 +57,8 @@ interface OverviewViewProps {
     priorityTier?: PriorityTier | 'all';
     focusQuestionId?: string;
     sortByPriority?: boolean;
+    mode?: 'guided' | 'bank';
+    bankSource?: string;
   }) => void;
   onOpenGoalSettings: () => void;
 }
@@ -62,10 +70,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   examReadinessPercent,
   goalMasteredQuestions,
   goalTotalQuestions,
+  bankTotalQuestions,
+  bankMasteredQuestions,
+  bankMasteryPercent,
+  goalBankTotal,
+  goalBankMastered,
   dailyGoal,
   todayCount,
   streakDays,
   retryCount,
+  retryPreferBank = false,
   questionProgress,
   chapterStats,
   nextGuidance,
@@ -146,14 +160,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="guidance-readiness">
           <div className="stat-row-top">
             <span>
-              جاهزية <strong>{examGoalTitle}</strong> ({examGoalChapters.length} وحدات)
+              جاهزية أسئلة المنهج — <strong>{examGoalTitle}</strong> ({examGoalChapters.length} وحدات)
             </span>
             <span className="muted-text">
-              {goalMasteredQuestions} / {goalTotalQuestions} سؤال مُتقن ({examReadinessPercent}%)
+              {goalMasteredQuestions} / {goalTotalQuestions} سؤال منهج مُتقن ({examReadinessPercent}%)
             </span>
           </div>
           <div className="progress-track">
             <div className="progress-fill" style={{ width: `${examReadinessPercent}%` }} />
+          </div>
+
+          <div className="stat-row-top" style={{ marginTop: '10px' }}>
+            <span>
+              أسئلة <strong>بنوك الاختبارات الثمانية</strong> (٤٧٦ خاماً → {bankTotalQuestions} بعد دمج المكرر الحرفي)
+            </span>
+            <span className="muted-text">
+              {bankMasteredQuestions} / {bankTotalQuestions} سؤال بنك مُتقن ({goalBankMastered} / {goalBankTotal} ضمن وحدات هدفك · {bankMasteryPercent}%)
+            </span>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${bankMasteryPercent}%` }} />
           </div>
         </div>
 
@@ -167,11 +193,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <IconArrowLeft size={17} />
           </button>
 
+          <button
+            type="button"
+            className="btn"
+            onClick={() => onOpenPractice({ chapterId: 'all', mode: 'bank' })}
+          >
+            <IconFlame size={16} />
+            <span>بنوك الاختبارات الحقيقية ({bankTotalQuestions})</span>
+          </button>
+
           {nextGuidance.type !== 'retry' && retryCount > 0 && (
             <button
               type="button"
               className="btn"
-              onClick={() => onOpenPractice({ chapterId: 'all', status: 'weak' })}
+              onClick={() =>
+                onOpenPractice({
+                  chapterId: 'all',
+                  status: 'weak',
+                  mode: retryPreferBank ? 'bank' : 'guided',
+                })
+              }
             >
               <IconRefresh size={16} />
               <span>أسئلة للإعادة ({retryCount})</span>
@@ -181,8 +222,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       </section>
 
       <div className="metrics-grid">
+        <button
+          type="button"
+          className="metric-card metric-card-btn"
+          onClick={() => onOpenPractice({ chapterId: 'all', mode: 'bank' })}
+          title="التدرب على جميع أسئلة بنوك الاختبارات الثمانية بـ 3 خيارات حرفية"
+        >
+          <div className="metric-label">بنوك الاختبارات (٨ ملفات)</div>
+          <div className="metric-value" style={{ color: 'var(--primary)' }}>
+            {bankMasteredQuestions} / {bankTotalQuestions}
+          </div>
+        </button>
         <div className="metric-card">
-          <div className="metric-label">جاهزية الاختبار</div>
+          <div className="metric-label">جاهزية أسئلة المنهج</div>
           <div className="metric-value">{examReadinessPercent}%</div>
         </div>
         <button
@@ -190,7 +242,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           className="metric-card metric-card-btn"
           onClick={() =>
             retryCount > 0
-              ? onOpenPractice({ chapterId: 'all', status: 'weak' })
+              ? onOpenPractice({
+                  chapterId: 'all',
+                  status: 'weak',
+                  mode: retryPreferBank ? 'bank' : 'guided',
+                })
               : onOpenPractice({ chapterId: 'goal', status: 'unanswered' })
           }
         >
@@ -288,7 +344,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
                 <h3 className="chapter-title">{ch.title}</h3>
                 <div className="chapter-meta">
-                  <span>{stat?.totalQuestions ?? 0} سؤالاً ({prio.matchedQuestions} اختباري)</span>
+                  <span>{prio.bankQuestionCount} من البنوك · {stat?.totalQuestions ?? 0} منهج</span>
                   <span>
                     المُتقن: {stat?.mastered ?? 0} ({pct}%)
                   </span>

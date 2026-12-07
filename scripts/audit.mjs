@@ -99,6 +99,17 @@ if (totalQuestions < 228) {
   hasErrors = true;
 }
 
+const bankFileText = fs.readFileSync(
+  path.join(ROOT, 'src', 'data', 'questions', 'bankQuestions.ts'),
+  'utf8'
+);
+const bankIds = bankFileText.match(/"id":\s*"bank-[^"]+"/g) ?? [];
+console.log(`Total deduplicated bank questions across 8 PDFs: ${bankIds.length}`);
+if (bankIds.length !== 425) {
+  console.error(`Expected 425 deduplicated bank questions, got ${bankIds.length}`);
+  hasErrors = true;
+}
+
 if (hasErrors) {
   process.exit(1);
 }

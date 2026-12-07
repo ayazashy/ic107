@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAPTERS } from '../data/chapters';
 import { ALL_QUESTIONS } from '../data/questions';
+import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
 import { QuestionCategory } from '../types/ic107';
 
 const STORAGE_KEY = 'ic107_student_profile_v1';
@@ -407,6 +408,7 @@ export function useStudentProfile() {
   const analytics = useMemo(() => {
     const todayKey = getLocalDateKey();
     const totalQuestions = ALL_QUESTIONS.length;
+    const bankTotalQuestions = BANK_EXAM_QUESTIONS.length;
     const goalSet = new Set(profile.student.examGoalChapters);
 
     let answeredCount = 0;
@@ -415,7 +417,12 @@ export function useStudentProfile() {
     let goalTotalQuestions = 0;
     let goalMasteredQuestions = 0;
 
-    const retryCandidates: { id: string; inGoal: boolean; score: number }[] = [];
+    let bankAnsweredCount = 0;
+    let bankMasteredQuestions = 0;
+    let goalBankTotal = 0;
+    let goalBankMastered = 0;
+
+    const retryCandidates: { id: string; inGoal: boolean; score: number; isBank: boolean }[] = [];
 
     for (const q of ALL_QUESTIONS) {
       const inGoal = goalSet.has(q.chapterId);
@@ -431,7 +438,25 @@ export function useStudentProfile() {
       if (prog.bookmarked) bookmarkedCount++;
 
       if (prog.needsRetry || (prog.attempts > 0 && !prog.mastered && prog.bestScore < 75)) {
-        retryCandidates.push({ id: q.id, inGoal, score: prog.lastScore });
+        retryCandidates.push({ id: q.id, inGoal, score: prog.lastScore, isBank: false });
+      }
+    }
+
+    for (const bq of BANK_EXAM_QUESTIONS) {
+      const inGoal = goalSet.has(bq.chapterId);
+      if (inGoal) goalBankTotal++;
+
+      const prog = profile.questionProgress[bq.id];
+      if (!prog) continue;
+      if (prog.attempts > 0) bankAnsweredCount++;
+      if (prog.mastered) {
+        bankMasteredQuestions++;
+        if (inGoal) goalBankMastered++;
+      }
+      if (prog.bookmarked) bookmarkedCount++;
+
+      if (prog.needsRetry || (prog.attempts > 0 && !prog.mastered && prog.bestScore < 75)) {
+        retryCandidates.push({ id: bq.id, inGoal, score: prog.lastScore, isBank: true });
       }
     }
 
@@ -441,11 +466,15 @@ export function useStudentProfile() {
       return a.score - b.score;
     });
     const retryQueueIds = retryCandidates.map((c) => c.id);
+    const weakCurriculumIds = retryCandidates.filter((c) => !c.isBank).map((c) => c.id);
+    const weakBankIds = retryCandidates.filter((c) => c.isBank).map((c) => c.id);
 
     const masteryPercent =
       totalQuestions > 0 ? Math.round((masteredCount / totalQuestions) * 100) : 0;
     const examReadinessPercent =
       goalTotalQuestions > 0 ? Math.round((goalMasteredQuestions / goalTotalQuestions) * 100) : 0;
+    const bankMasteryPercent =
+      bankTotalQuestions > 0 ? Math.round((bankMasteredQuestions / bankTotalQuestions) * 100) : 0;
 
     const todayCount = profile.activityByDate[todayKey] ?? 0;
     const streakDays = computeStreak(profile.activityByDate);
@@ -556,8 +585,16 @@ export function useStudentProfile() {
       totalQuestions,
       answeredCount,
       masteredCount,
+      bankTotalQuestions,
+      bankAnsweredCount,
+      bankMasteredQuestions,
+      bankMasteryPercent,
+      goalBankTotal,
+      goalBankMastered,
       weakCount: retryQueueIds.length,
       weakQuestionIds: retryQueueIds,
+      weakCurriculumIds,
+      weakBankIds,
       retryQueueIds,
       bookmarkedCount,
       masteryPercent,
