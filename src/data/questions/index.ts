@@ -10,6 +10,7 @@ import { CH8_QUESTIONS } from './ch8';
 import { CH9_QUESTIONS } from './ch9';
 import { CH10_QUESTIONS } from './ch10';
 import { CH11_QUESTIONS } from './ch11';
+import { CH12_QUESTIONS } from './ch12';
 import { MCQ_1_3 } from './mcq1_3';
 import { MCQ_4_5 } from './mcq4_5';
 
@@ -35,6 +36,7 @@ export const ALL_QUESTIONS: CompleteQuestion[] = [
   ...CH9_QUESTIONS,
   ...CH10_QUESTIONS,
   ...CH11_QUESTIONS,
+  ...CH12_QUESTIONS,
 ].map(attachMcq);
 
 export const CATEGORY_LABELS: Record<QuestionCategory, string> = {

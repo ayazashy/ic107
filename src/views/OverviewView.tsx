@@ -1,7 +1,22 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CHAPTERS } from '../data/chapters';
-import { NextGuidance } from '../store/profileStore';
-import { IconArrowLeft, IconBook, IconCheck, IconPen, IconRefresh } from '../components/Icons';
+import { ALL_QUESTIONS } from '../data/questions';
+import {
+  PriorityTier,
+  getChapterPriorityStat,
+  getQuestionFrequency,
+} from '../data/examFrequency';
+import { NextGuidance, QuestionProgress } from '../store/profileStore';
+import { PriorityDashboardSection } from '../components/PriorityDashboardSection';
+import {
+  IconArrowLeft,
+  IconBook,
+  IconCheck,
+  IconFlame,
+  IconPen,
+  IconRefresh,
+  IconSort,
+} from '../components/Icons';
 
 interface ChapterStat {
   chapterId: number;
@@ -25,11 +40,18 @@ interface OverviewViewProps {
   todayCount: number;
   streakDays: number;
   retryCount: number;
+  questionProgress: Record<string, QuestionProgress>;
   chapterStats: ChapterStat[];
   nextGuidance: NextGuidance;
   onExecuteGuidance: (guidance: NextGuidance) => void;
   onOpenStudy: (chapterId: number) => void;
-  onOpenPractice: (options?: { chapterId?: number | 'goal' | 'all'; status?: 'all' | 'weak' | 'unanswered' }) => void;
+  onOpenPractice: (options?: {
+    chapterId?: number | 'goal' | 'all';
+    status?: 'all' | 'weak' | 'unanswered';
+    priorityTier?: PriorityTier | 'all';
+    focusQuestionId?: string;
+    sortByPriority?: boolean;
+  }) => void;
   onOpenGoalSettings: () => void;
 }
 
@@ -44,6 +66,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   todayCount,
   streakDays,
   retryCount,
+  questionProgress,
   chapterStats,
   nextGuidance,
   onExecuteGuidance,
@@ -52,11 +75,31 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onOpenGoalSettings,
 }) => {
   const [showAllChapters, setShowAllChapters] = useState(false);
+  const [sortChaptersByPriority, setSortChaptersByPriority] = useState(false);
   const goalSet = new Set(examGoalChapters);
 
-  const visibleChapters = showAllChapters
-    ? CHAPTERS
-    : CHAPTERS.filter((ch) => goalSet.has(ch.id));
+  const visibleChapters = useMemo(() => {
+    const base = showAllChapters
+      ? [...CHAPTERS]
+      : CHAPTERS.filter((ch) => goalSet.has(ch.id));
+    if (sortChaptersByPriority) {
+      base.sort((a, b) => {
+        const sa = getChapterPriorityStat(a.id);
+        const sb = getChapterPriorityStat(b.id);
+        if (sb.totalOccurrences !== sa.totalOccurrences) {
+          return sb.totalOccurrences - sa.totalOccurrences;
+        }
+        return sb.tier1Count - sa.tier1Count;
+      });
+    }
+    return base;
+  }, [showAllChapters, sortChaptersByPriority, examGoalChapters]);
+
+  const tier1Mastery = useMemo(() => {
+    const t1 = ALL_QUESTIONS.filter((q) => getQuestionFrequency(q.id).priorityTier === 1);
+    const done = t1.filter((q) => questionProgress[q.id]?.mastered).length;
+    return { total: t1.length, done };
+  }, [questionProgress]);
 
   const getChapterStatus = (stat?: ChapterStat): { label: string; cls: string } => {
     if (!stat) return { label: 'لم يبدأ', cls: 'badge' };
@@ -166,35 +209,64 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="metric-label">أيام الالتزام</div>
           <div className="metric-value">{streakDays}</div>
         </div>
+        <button
+          type="button"
+          className="metric-card metric-card-btn"
+          onClick={() =>
+            onOpenPractice({ chapterId: 'all', priorityTier: 1, sortByPriority: true })
+          }
+        >
+          <div className="metric-label">الأشد تكراراً (Tier 1)</div>
+          <div className="metric-value" style={{ color: 'var(--tier1)' }}>
+            {tier1Mastery.done} / {tier1Mastery.total}
+          </div>
+        </button>
       </div>
 
       <div className="section-header" style={{ marginTop: '8px' }}>
         <div>
           <h2 className="section-title">
-            {showAllChapters ? 'جميع وحدات المقرر (١ – ١١)' : `مسار وحدات ${examGoalTitle}`}
+            {showAllChapters ? 'جميع وحدات المقرر (١ – ١٢)' : `مسار وحدات ${examGoalTitle}`}
           </h2>
           <p className="muted-text" style={{ margin: '2px 0 0' }}>
             {showAllChapters
-              ? 'الوحدات الإحدى عشرة كاملة مع حالة القراءة والتدريب.'
-              : 'الوحدات المحددة لاختبارك القادم مرتبةً لسهولة المتابعة.'}
+              ? 'الوحدات الاثنتا عشرة كاملة مع أولوية الاختبارات وحالة القراءة والتدريب.'
+              : 'الوحدات المحددة لاختبارك القادم مع مؤشر الأولوية والتكرار في الاختبارات السابقة.'}
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => setShowAllChapters((prev) => !prev)}
-        >
-          {showAllChapters ? `عرض وحدات اختباري (${examGoalChapters.length})` : 'عرض جميع الوحدات (١١)'}
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${sortChaptersByPriority ? 'btn-primary' : ''}`}
+            onClick={() => setSortChaptersByPriority((prev) => !prev)}
+          >
+            <IconSort size={14} />
+            <span>{sortChaptersByPriority ? 'مرتّبة بالأولوية' : 'ترتيب بالأولوية'}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setShowAllChapters((prev) => !prev)}
+          >
+            {showAllChapters ? `عرض وحدات اختباري (${examGoalChapters.length})` : 'عرض جميع الوحدات (١٢)'}
+          </button>
+        </div>
       </div>
 
       <div className="chapters-grid">
         {visibleChapters.map((ch) => {
           const stat = chapterStats.find((s) => s.chapterId === ch.id);
+          const prio = getChapterPriorityStat(ch.id);
           const pct = stat?.masteryPercent ?? 0;
           const status = getChapterStatus(stat);
           const isInGoal = goalSet.has(ch.id);
+          const prioBadgeCls =
+            prio.priorityLevel === 'critical'
+              ? 'badge tier-badge-t1'
+              : prio.priorityLevel === 'high'
+                ? 'badge tier-badge-t2'
+                : 'badge tier-badge-t3';
 
           return (
             <article key={ch.id} className="card chapter-card">
@@ -202,6 +274,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <div className="chapter-card-top">
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span className="badge badge-primary">{ch.numberLabel}</span>
+                    <span className={prioBadgeCls} title={`وزن الاختبارات السابقة: ${prio.sharePercent}%`}>
+                      {prio.priorityLevel === 'critical' && <IconFlame size={12} />}
+                      <span>{prio.priorityLabel} · {prio.totalOccurrences}×</span>
+                    </span>
                     {isInGoal && showAllChapters && (
                       <span className="badge badge-accent">ضمن الاختبار</span>
                     )}
@@ -212,7 +288,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
                 <h3 className="chapter-title">{ch.title}</h3>
                 <div className="chapter-meta">
-                  <span>{stat?.totalQuestions ?? 0} سؤالاً</span>
+                  <span>{stat?.totalQuestions ?? 0} سؤالاً ({prio.matchedQuestions} اختباري)</span>
                   <span>
                     المُتقن: {stat?.mastered ?? 0} ({pct}%)
                   </span>
@@ -253,6 +329,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           );
         })}
       </div>
+
+      <PriorityDashboardSection
+        questionProgress={questionProgress}
+        chapterStats={chapterStats}
+        onOpenStudy={onOpenStudy}
+        onOpenPractice={(opts) => onOpenPractice(opts)}
+      />
     </div>
   );
 };

@@ -175,3 +175,39 @@ export const IconRefresh: React.FC<IconProps> = ({ size = 16, className }) => (
   </svg>
 );
 
+export const IconFlame: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M12 2c.5 3.5 3.5 5 3.5 8.5a3.5 3.5 0 0 1-7 0c0-1.4.6-2.8 1.5-3.8C9 8.2 9.5 9.5 11 9.5c-.5-2.5 0-5 1-7.5z" />
+    <path d="M8.5 14.5A5.5 5.5 0 1 0 17.5 12c0-2.5-1.5-4.5-3.2-6" />
+  </svg>
+);
+
+export const IconHighlighter: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M9 11l-6 6v3h9l3-3" />
+    <path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
+  </svg>
+);
+
+export const IconLink: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
+);
+
+export const IconSort: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M3 6h18" />
+    <path d="M6 12h12" />
+    <path d="M10 18h4" />
+  </svg>
+);
+
+export const IconAward: React.FC<IconProps> = ({ size = 17, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="12" cy="8" r="5" />
+    <path d="M8.5 12.5L7 21l5-2.5L17 21l-1.5-8.5" />
+  </svg>
+);
+

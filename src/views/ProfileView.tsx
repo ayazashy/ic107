@@ -37,11 +37,11 @@ interface ProfileViewProps {
 
 const GOAL_PRESETS: { label: string; title: string; chapters: number[] }[] = [
   { label: 'الوحدات ١ – ٥', title: 'الاختبار الفصلي الأول', chapters: [1, 2, 3, 4, 5] },
-  { label: 'الوحدات ٦ – ١١', title: 'الاختبار الفصلي الثاني', chapters: [6, 7, 8, 9, 10, 11] },
+  { label: 'الوحدات ٦ – ١٢', title: 'الاختبار الفصلي الثاني', chapters: [6, 7, 8, 9, 10, 11, 12] },
   {
-    label: 'جميع الوحدات (١ – ١١)',
+    label: 'جميع الوحدات (١ – ١٢)',
     title: 'الاختبار النهائي الشامل',
-    chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   },
 ];
 
@@ -214,7 +214,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="profile-grid">
         <section className="card">
           <h2 className="section-title" style={{ marginBottom: '12px' }}>
-            الإتقان حسب الوحدات (١ – ١١)
+            الإتقان حسب الوحدات (١ – ١٢)
           </h2>
           {CHAPTERS.map((ch) => {
             const st = chapterStats.find((s) => s.chapterId === ch.id);

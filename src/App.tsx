@@ -3,6 +3,7 @@ import { Footer } from './components/Footer';
 import { AppView, Header } from './components/Header';
 import { OnboardingModal } from './components/OnboardingModal';
 import { ALL_QUESTIONS } from './data/questions';
+import { PriorityTier } from './data/examFrequency';
 import { NextGuidance, useStudentProfile } from './store/profileStore';
 import { trackEvent } from './utils/analytics';
 import { OverviewView } from './views/OverviewView';
@@ -17,7 +18,7 @@ function parseHash(): { view: AppView; studyChapterId: number } {
     const ch = Number(parts[1]);
     return {
       view: 'study',
-      studyChapterId: ch >= 1 && ch <= 11 ? ch : 1,
+      studyChapterId: ch >= 1 && ch <= 12 ? ch : 1,
     };
   }
   if (hash.startsWith('practice')) return { view: 'practice', studyChapterId: 1 };
@@ -33,6 +34,8 @@ export const App: React.FC = () => {
     chapterId: 'goal',
     category: 'all',
     status: 'all',
+    priorityTier: 'all',
+    sortByPriority: false,
   });
 
   const {
@@ -86,12 +89,16 @@ export const App: React.FC = () => {
   const handleOpenPractice = (opts?: {
     chapterId?: number | 'all' | 'goal';
     status?: PracticeFilters['status'];
+    priorityTier?: PriorityTier | 'all';
+    sortByPriority?: boolean;
     focusQuestionId?: string;
   }) => {
     setPracticeFilters({
       chapterId: opts?.chapterId ?? 'goal',
       category: 'all',
       status: opts?.status ?? 'all',
+      priorityTier: opts?.priorityTier ?? 'all',
+      sortByPriority: opts?.sortByPriority ?? false,
       focusQuestionId: opts?.focusQuestionId,
     });
     navigate('practice');
@@ -156,6 +163,7 @@ export const App: React.FC = () => {
               todayCount={analytics.todayCount}
               streakDays={analytics.streakDays}
               retryCount={analytics.weakCount}
+              questionProgress={profile.questionProgress}
               chapterStats={analytics.chapterStats}
               nextGuidance={analytics.nextGuidance}
               onExecuteGuidance={handleExecuteGuidance}
@@ -174,6 +182,14 @@ export const App: React.FC = () => {
               onToggleSectionRead={toggleSectionRead}
               onPracticeChapter={(chId) =>
                 handleOpenPractice({ chapterId: chId, status: 'all' })
+              }
+              onPracticeQuestion={(chId, qId) =>
+                handleOpenPractice({
+                  chapterId: chId,
+                  status: 'all',
+                  priorityTier: 'all',
+                  focusQuestionId: qId,
+                })
               }
             />
           )}

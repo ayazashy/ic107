@@ -78,7 +78,7 @@ function normalizeExamChapters(chapters: unknown): number[] {
     new Set(
       chapters
         .map((n) => Number(n))
-        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 11)
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 12)
     )
   ).sort((a, b) => a - b);
   return valid.length > 0 ? valid : [1, 2, 3, 4, 5];

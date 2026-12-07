@@ -78,7 +78,7 @@ for (const file of files) {
 }
 
 let totalQuestions = 0;
-for (let ch = 1; ch <= 11; ch++) {
+for (let ch = 1; ch <= 12; ch++) {
   const qFile = path.join(ROOT, 'src', 'data', 'questions', `ch${ch}.ts`);
   const text = fs.readFileSync(qFile, 'utf8');
   const ids = text.match(/id:\s*['"]ch\d+-q\d+['"]/g) ?? [];
@@ -91,13 +91,13 @@ for (let ch = 1; ch <= 11; ch++) {
   }
 }
 
-console.log(`Total questions across Chapters 1-11: ${totalQuestions}`);
-if (totalQuestions < 210) {
-  console.error(`Total questions (${totalQuestions}) < 210`);
+console.log(`Total questions across Chapters 1-12: ${totalQuestions}`);
+if (totalQuestions < 228) {
+  console.error(`Total questions (${totalQuestions}) < 228`);
   hasErrors = true;
 }
 
 if (hasErrors) {
   process.exit(1);
 }
-console.log('Audit passed: GTM tag present, 0 emojis, 0 OCR artifacts, 0 lazy MCQs, all 11 chapters complete.');
+console.log('Audit passed: GTM tag present, 0 emojis, 0 OCR artifacts, 0 lazy MCQs, all 12 chapters complete.');

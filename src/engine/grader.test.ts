@@ -67,7 +67,7 @@ describe('Arabic Essay Grading Engine', () => {
     expect(res.score).toBeGreaterThanOrEqual(85);
   });
 
-  it('passes full self-consistency audit across all questions in Chapters 1-11 and validates MCQs', () => {
+  it('passes full self-consistency audit across all questions in Chapters 1-12 and validates MCQs', () => {
     const failures: string[] = [];
     const lazyPhrases = ['جميع ما سبق', 'كل ما سبق', 'لا شيء مما سبق', 'أ وب معاً'];
     for (const q of ALL_QUESTIONS) {

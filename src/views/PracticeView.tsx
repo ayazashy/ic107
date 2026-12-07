@@ -6,6 +6,12 @@ import {
   CATEGORY_SHORT_LABELS,
   IMPORTANCE_LABELS,
 } from '../data/questions';
+import {
+  EXAM_SOURCE_BY_CODE,
+  PRIORITY_TIER_META,
+  PriorityTier,
+  getQuestionFrequency,
+} from '../data/examFrequency';
 import { evaluateAnswer } from '../engine/grader';
 import { QuestionAnswerMode, QuestionProgress } from '../store/profileStore';
 import { CompleteQuestion, EvaluationResult, QuestionCategory } from '../types/ic107';
@@ -17,14 +23,18 @@ import {
   IconBulb,
   IconCheck,
   IconClose,
+  IconFlame,
   IconPartial,
   IconRefresh,
+  IconSort,
 } from '../components/Icons';
 
 export interface PracticeFilters {
   chapterId: number | 'all' | 'goal';
   category: QuestionCategory | 'all';
   status: 'all' | 'unanswered' | 'weak' | 'bookmarked';
+  priorityTier?: PriorityTier | 'all';
+  sortByPriority?: boolean;
   focusQuestionId?: string;
 }
 
@@ -90,11 +100,17 @@ function pickExamQuestions(
     return q.chapterId === scope;
   });
   const sorted = [...pool].sort((a, b) => {
+    const fa = getQuestionFrequency(a.id);
+    const fb = getQuestionFrequency(b.id);
+    if (fa.priorityTier !== fb.priorityTier) return fa.priorityTier - fb.priorityTier;
+    if (fb.distinctExams !== fa.distinctExams) return fb.distinctExams - fa.distinctExams;
     if (a.importance === 'core' && b.importance !== 'core') return -1;
     if (b.importance === 'core' && a.importance !== 'core') return 1;
     return 0;
   });
-  const shuffled = [...sorted];
+  // Take weighted top slice so high-repeat questions lead mock exams cleanly
+  const highYieldPool = sorted.slice(0, Math.min(sorted.length, Math.max(count * 2, 24)));
+  const shuffled = [...highYieldPool];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
@@ -130,19 +146,34 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const filteredQuestions = useMemo(() => {
     const weakSet = new Set(weakQuestionIds);
     const goalSet = new Set(examGoalChapters);
-    return ALL_QUESTIONS.filter((q) => {
+    const list = ALL_QUESTIONS.filter((q) => {
       if (filters.chapterId === 'goal' && !goalSet.has(q.chapterId)) return false;
       if (typeof filters.chapterId === 'number' && q.chapterId !== filters.chapterId) return false;
       if (filters.category !== 'all' && q.category !== filters.category) return false;
+      const tierFilter = filters.priorityTier ?? 'all';
+      if (tierFilter !== 'all' && getQuestionFrequency(q.id).priorityTier !== tierFilter) {
+        return false;
+      }
       const prog = questionProgress[q.id];
       if (filters.status === 'unanswered' && (prog?.attempts ?? 0) > 0) return false;
       if (filters.status === 'weak' && !weakSet.has(q.id)) return false;
       if (filters.status === 'bookmarked' && !prog?.bookmarked) return false;
       return true;
     });
+    if (filters.sortByPriority) {
+      return [...list].sort((a, b) => {
+        const fa = getQuestionFrequency(a.id);
+        const fb = getQuestionFrequency(b.id);
+        if (fa.priorityTier !== fb.priorityTier) return fa.priorityTier - fb.priorityTier;
+        if (fb.distinctExams !== fa.distinctExams) return fb.distinctExams - fa.distinctExams;
+        if (fb.totalOccurrences !== fa.totalOccurrences) return fb.totalOccurrences - fa.totalOccurrences;
+        return a.chapterId - b.chapterId;
+      });
+    }
+    return list;
   }, [filters, examGoalChapters, questionProgress, weakQuestionIds]);
 
-  const filterSignature = `${filters.chapterId}|${filters.category}|${filters.status}|${filters.focusQuestionId ?? ''}`;
+  const filterSignature = `${filters.chapterId}|${filters.category}|${filters.status}|${filters.priorityTier ?? 'all'}|${filters.sortByPriority ? '1' : '0'}|${filters.focusQuestionId ?? ''}`;
 
   // Rebuild guided session queue when filters change
   useEffect(() => {
@@ -618,7 +649,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               }}
             >
               <option value="goal">وحدات اختباري ({examGoalTitle})</option>
-              <option value="all">جميع الوحدات (١ – ١١)</option>
+              <option value="all">جميع الوحدات (١ – ١٢)</option>
               {CHAPTERS.map((ch) => (
                 <option key={ch.id} value={ch.id}>
                   {ch.numberLabel}: {ch.title}
@@ -663,6 +694,42 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <option value="weak">للإعادة التلقائية ({weakQuestionIds.length})</option>
               <option value="bookmarked">المحفوظة للمراجعة</option>
             </select>
+
+            <select
+              className="select-input"
+              aria-label="تصفية حسب الأولوية في الاختبارات"
+              value={filters.priorityTier ?? 'all'}
+              onChange={(e) => {
+                const v = e.target.value;
+                onChangeFilters({
+                  ...filters,
+                  focusQuestionId: undefined,
+                  priorityTier: v === 'all' ? 'all' : (Number(v) as PriorityTier),
+                });
+              }}
+            >
+              <option value="all">جميع الأولويات</option>
+              <option value={1}>أولوية قصوى (Tier 1)</option>
+              <option value={2}>أولوية عالية (Tier 2)</option>
+              <option value={3}>أولوية متوسطة (Tier 3)</option>
+              <option value={4}>تكميلي للمنهج (Tier 4)</option>
+            </select>
+
+            <button
+              type="button"
+              className={`btn btn-sm ${filters.sortByPriority ? 'btn-primary' : ''}`}
+              onClick={() =>
+                onChangeFilters({
+                  ...filters,
+                  focusQuestionId: undefined,
+                  sortByPriority: !filters.sortByPriority,
+                })
+              }
+              title="ترتيب الأسئلة من الأعلى تكراراً في الاختبارات السابقة"
+            >
+              <IconSort size={14} />
+              <span>{filters.sortByPriority ? 'مرتّب بالأولوية' : 'ترتيب بالأولوية'}</span>
+            </button>
           </div>
         </div>
       )}
@@ -680,47 +747,78 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 chapterId: 'all',
                 category: 'all',
                 status: 'all',
+                priorityTier: 'all',
               })
             }
           >
-            عرض جميع الأسئلة (١ – ١١)
+            عرض جميع الأسئلة (١ – ١٢)
           </button>
         </div>
       ) : (
         <article className="card question-card">
-          <div className="question-meta-row">
-            <div className="question-badges">
-              <span className="badge badge-primary">الوحدة {activeQuestion.chapterId}</span>
-              <span className="badge">{CATEGORY_SHORT_LABELS[activeQuestion.category]}</span>
-              <span className="badge badge-accent">
-                {IMPORTANCE_LABELS[activeQuestion.importance]}
-              </span>
-              <span className="badge">{activeQuestion.pageRef}</span>
-              {isDynamicRetryTurn && (
-                <span className="badge badge-partial">
-                  إعادة تلقائية — لم يُتقن في المحاولة الأولى
-                </span>
-              )}
-              {mode === 'guided' && (
-                <span className="muted-text">
-                  ({currentIdx + 1} / {sessionQueue.length || filteredQuestions.length})
-                </span>
-              )}
-            </div>
+          {(() => {
+            const qFreq = getQuestionFrequency(activeQuestion.id);
+            const tierMeta = PRIORITY_TIER_META[qFreq.priorityTier];
+            return (
+              <>
+                <div className="question-meta-row">
+                  <div className="question-badges">
+                    <span className="badge badge-primary">الوحدة {activeQuestion.chapterId}</span>
+                    <span className={`badge tier-badge-t${qFreq.priorityTier}`}>
+                      {qFreq.priorityTier === 1 && <IconFlame size={12} />}
+                      <span>
+                        {tierMeta.shortLabel}
+                        {qFreq.distinctExams > 0
+                          ? ` · ${qFreq.distinctExams}/٨ نماذج (${qFreq.totalOccurrences}×)`
+                          : ''}
+                      </span>
+                    </span>
+                    <span className="badge">{CATEGORY_SHORT_LABELS[activeQuestion.category]}</span>
+                    <span className="badge badge-accent">
+                      {IMPORTANCE_LABELS[activeQuestion.importance]}
+                    </span>
+                    <span className="badge">{activeQuestion.pageRef}</span>
+                    {isDynamicRetryTurn && (
+                      <span className="badge badge-partial">
+                        إعادة تلقائية — لم يُتقن في المحاولة الأولى
+                      </span>
+                    )}
+                    {mode === 'guided' && (
+                      <span className="muted-text">
+                        ({currentIdx + 1} / {sessionQueue.length || filteredQuestions.length})
+                      </span>
+                    )}
+                  </div>
 
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => onToggleBookmark(activeQuestion.id)}
-              aria-label="حفظ السؤال للمراجعة"
-              title="حفظ السؤال"
-              style={{
-                color: activeProg?.bookmarked ? 'var(--primary)' : undefined,
-              }}
-            >
-              <IconBookmark size={17} filled={Boolean(activeProg?.bookmarked)} />
-            </button>
-          </div>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => onToggleBookmark(activeQuestion.id)}
+                    aria-label="حفظ السؤال للمراجعة"
+                    title="حفظ السؤال"
+                    style={{
+                      color: activeProg?.bookmarked ? 'var(--primary)' : undefined,
+                    }}
+                  >
+                    <IconBookmark size={17} filled={Boolean(activeProg?.bookmarked)} />
+                  </button>
+                </div>
+
+                {qFreq.examCodes.length > 0 && (
+                  <div className="question-exam-sources">
+                    <span className="muted-text" style={{ fontSize: '0.79rem' }}>
+                      ورد في:
+                    </span>
+                    {qFreq.examCodes.map((code) => (
+                      <span key={code} className="exam-mini-chip">
+                        {EXAM_SOURCE_BY_CODE[code].shortLabel}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           <div className="mode-switch-row">
             <span className="muted-text" style={{ fontSize: '0.86rem' }}>
