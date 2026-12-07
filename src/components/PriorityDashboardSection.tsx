@@ -4,17 +4,15 @@ import { ALL_QUESTIONS } from '../data/questions';
 import {
   CHAPTER_PRIORITY_STATS,
   EXAM_SOURCE_BY_CODE,
-  PAST_EXAM_SOURCES,
   PRIORITY_TIER_META,
   PriorityTier,
   QUESTION_FREQUENCY_MAP,
-  TOTAL_BANK_RAW_COUNT,
-  TOTAL_BANK_UNIQUE_COUNT,
   TOTAL_PAST_EXAM_OCCURRENCES,
   getQuestionFrequency,
 } from '../data/examFrequency';
 import { QuestionProgress } from '../store/profileStore';
 import { normalizeArabic } from '../engine/arabicNormalize';
+import { CustomSelect } from './CustomSelect';
 import {
   IconAward,
   IconBook,
@@ -148,20 +146,14 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
         <div>
           <div className="priority-eyebrow">
             <IconAward size={15} />
-            <span>
-              مرجع الاختبارات السابقة ({PAST_EXAM_SOURCES.length} نماذج وتجميعات ·{' '}
-              {TOTAL_BANK_RAW_COUNT} سؤالاً خاماً / {TOTAL_BANK_UNIQUE_COUNT} بعد دمج المكرر الحرفي)
-            </span>
+            <span>خريطة الأولويات في الاختبارات السابقة</span>
           </div>
           <h2 className="section-title" style={{ marginTop: '6px' }}>
-            دليل الأولويات وألوان التظليل في المنصة
+            دليل الأولويات وألوان التظليل
           </h2>
           <p className="muted-text" style={{ margin: '4px 0 0' }}>
-            حُلِّلت جميع أسئلة{' '}
-            <strong>{PAST_EXAM_SOURCES.map((s) => s.shortLabel).join(' · ')}</strong> ({TOTAL_BANK_RAW_COUNT}{' '}
-            سؤالاً خاماً ← {TOTAL_BANK_UNIQUE_COUNT} سؤال بنك موثق ومرتبط بموضوعات المنهج الـ {ALL_QUESTIONS.length}) لترتيب
-            الأسئلة والوحدات حسب التكرار الفعلي، مع ربط المصطلحات والمفاهيم داخل{' '}
-            <strong>المادة العلمية</strong> بألوان تظليل مطابقة لأولويتها في الاختبار.
+            موضوعات المقرر مرتّبة بحسب تكرارها الفعلي في الاختبارات السابقة، وتظلّل{' '}
+            <strong>المادة العلمية</strong> المفاهيم الأهم بألوان مطابقة لمستوى أهميتها.
           </p>
         </div>
 
@@ -173,7 +165,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
           }
         >
           <IconFlame size={15} />
-          <span>تدرّب على الأشد تكراراً (Tier 1)</span>
+          <span>تدرّب على الأشد تكراراً</span>
         </button>
       </div>
 
@@ -187,14 +179,14 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
             <div className="priority-legend-top">
               <span className={`badge tier-badge-t${row.tier}`}>
                 {row.tier <= 3 && <IconHighlighter size={13} />}
-                <span>Tier {row.tier} · {row.shortLabel}</span>
+                <span>{row.shortLabel}</span>
               </span>
               <span className="priority-q-count">{row.questionCount} سؤالاً</span>
             </div>
 
             <div className="priority-hl-demo">
               <span className="muted-text" style={{ fontSize: '0.82rem' }}>
-                لون التظليل في الشرح:
+                لون التظليل:
               </span>{' '}
               {row.tier <= 3 ? (
                 <span className={`exam-hl-sample exam-hl-t${row.tier}`}>
@@ -213,7 +205,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
             <div className="priority-legend-foot">
               <span className="muted-text" style={{ fontSize: '0.8rem' }}>
                 {row.tier <= 3
-                  ? `التغطية الاختبارية: ${row.sharePct}% (تراكمي ${row.cumPct}%)`
+                  ? `الأهمية: ${row.sharePct}% (تراكمي ${row.cumPct}%)`
                   : 'يُكمّل بقية جزئيات الكتاب'}
               </span>
               <button
@@ -236,7 +228,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
 
       {/* Mode Switcher: Questions Frequency Matrix vs Chapter Priority Ranking */}
       <div className="priority-tabs-bar">
-        <div className="segmented-control" role="tablist" aria-label="عرض مصفوفة الأولوية">
+        <div className="segmented-control" role="tablist" aria-label="عرض جدول الأولوية">
           <button
             type="button"
             role="tab"
@@ -244,7 +236,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
             className={`seg-btn ${activeTab === 'questions' ? 'active' : ''}`}
             onClick={() => setActiveTab('questions')}
           >
-            الأسئلة والمفاهيم المتكررة ({totalExamMatched})
+            أهم الأسئلة المتكررة ({totalExamMatched})
           </button>
           <button
             type="button"
@@ -258,21 +250,21 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
         </div>
 
         <span className="muted-text" style={{ fontSize: '0.84rem' }}>
-          الضغط على أي مصطلح مظلّل في المادة العلمية ينقلك مباشرةً إلى سؤاله.
+          الضغط على أي نص مظلّل في المادة العلمية ينقلك مباشرةً إلى سؤاله.
         </span>
       </div>
 
       {activeTab === 'questions' ? (
-        <div className="priority-matrix-panel">
+        <div key="questions" className="priority-matrix-panel panel-enter">
           <div className="priority-filters-row">
             <div className="priority-pills">
               {(
                 [
-                  ['all_exams', `كل أسئلة الاختبارات (${totalExamMatched})`],
-                  [1, `قصوى Tier 1 (${tierSummary[0].questionCount})`],
-                  [2, `عالية Tier 2 (${tierSummary[1].questionCount})`],
-                  [3, `متوسطة Tier 3 (${tierSummary[2].questionCount})`],
-                  [4, `تكميلي (${tierSummary[3].questionCount})`],
+                  ['all_exams', `كل المتكررة (${totalExamMatched})`],
+                  [1, `أولوية قصوى (${tierSummary[0].questionCount})`],
+                  [2, `أولوية عالية (${tierSummary[1].questionCount})`],
+                  [3, `أولوية متوسطة (${tierSummary[2].questionCount})`],
+                  [4, `داعم للمنهج (${tierSummary[3].questionCount})`],
                 ] as const
               ).map(([val, lbl]) => (
                 <button
@@ -287,21 +279,20 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
             </div>
 
             <div className="priority-filter-controls">
-              <select
-                className="select-input"
-                aria-label="تصفية جدول الأولويات حسب الوحدة"
-                value={chapterFilter}
-                onChange={(e) =>
-                  setChapterFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
+              <CustomSelect
+                ariaLabel="تصفية جدول الأولويات حسب الوحدة"
+                value={chapterFilter === 'all' ? 'all' : String(chapterFilter)}
+                onChange={(val) =>
+                  setChapterFilter(val === 'all' ? 'all' : Number(val))
                 }
-              >
-                <option value="all">كل الوحدات (١ – ١٢)</option>
-                {CHAPTERS.map((ch) => (
-                  <option key={ch.id} value={ch.id}>
-                    {ch.numberLabel}: {ch.title}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'all', label: 'كل الوحدات (١ – ١٢)' },
+                  ...CHAPTERS.map((ch) => ({
+                    value: String(ch.id),
+                    label: `${ch.numberLabel}: ${ch.title}`,
+                  })),
+                ]}
+              />
 
               <div className="search-box" style={{ minWidth: '210px' }}>
                 <span className="search-icon">
@@ -363,7 +354,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
                         <td style={{ whiteSpace: 'nowrap' }}>
                           {freq.distinctExams > 0 ? (
                             <span className="freq-pill">
-                              <strong>{freq.distinctExams}</strong>/٨ ({freq.totalOccurrences}×)
+                              <strong>{freq.distinctExams}</strong> اختبارات ({freq.totalOccurrences}×)
                             </span>
                           ) : (
                             <span className="muted-text">—</span>
@@ -435,7 +426,7 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
           )}
         </div>
       ) : (
-        <div className="priority-table-wrap">
+        <div key="chapters" className="priority-table-wrap panel-enter">
           <table className="priority-table">
             <thead>
               <tr>
@@ -479,10 +470,10 @@ export const PriorityDashboardSection: React.FC<PriorityDashboardSectionProps> =
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <div>
-                        <strong>{st.bankQuestionCount}</strong> بنك ({st.rawBankCount} خام)
+                        <strong>{st.bankQuestionCount}</strong> سؤال اختبار
                       </div>
                       <span className="muted-text" style={{ fontSize: '0.76rem', display: 'block' }}>
-                        {st.matchedQuestions}/{st.totalQuestions} منهج · {st.tier1Count} قصوى
+                        {st.matchedQuestions}/{st.totalQuestions} منهج · {st.tier1Count} أولوية قصوى
                       </span>
                     </td>
                     <td style={{ whiteSpace: 'nowrap', fontWeight: 700 }}>

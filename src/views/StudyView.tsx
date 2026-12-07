@@ -212,7 +212,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
             );
           })}
           <span className="muted-text" style={{ fontSize: '0.8rem' }}>
-            — اضغط على أي نص مظلّل لفتح السؤال التدريبي المرتبط به
+            — اضغط على أي نص مظلّل للانتقال إلى سؤاله
           </span>
         </div>
       </section>
@@ -314,7 +314,8 @@ export const StudyView: React.FC<StudyViewProps> = ({
 
                 {secSelected && (
                   <div
-                    className={`concept-link-card concept-link-t${secSelected.priorityTier}`}
+                    key={secSelected.id}
+                    className={`concept-link-card concept-link-t${secSelected.priorityTier} panel-enter`}
                     role="region"
                     aria-label="ربط المفهوم بسؤال الاختبار"
                   >
@@ -324,7 +325,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
                           <IconLink size={13} />
                           <span>
                             {PRIORITY_TIER_META[secSelected.priorityTier].shortLabel} · ورد في{' '}
-                            {secSelected.distinctExams} من ٨ نماذج ({secSelected.totalOccurrences}×)
+                            {secSelected.distinctExams} اختبارات ({secSelected.totalOccurrences}×)
                           </span>
                         </span>
                         <div className="exam-chips-cell">

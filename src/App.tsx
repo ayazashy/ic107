@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Footer } from './components/Footer';
 import { AppView, Header } from './components/Header';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -7,6 +7,7 @@ import { BANK_EXAM_QUESTIONS } from './data/questions/bankQuestions';
 import { PriorityTier } from './data/examFrequency';
 import { NextGuidance, useStudentProfile } from './store/profileStore';
 import { trackEvent } from './utils/analytics';
+import { scrollToElementById, scrollToPageTop } from './utils/scroll';
 import { OverviewView } from './views/OverviewView';
 import { PracticeFilters, PracticeView } from './views/PracticeView';
 import { ProfileView } from './views/ProfileView';
@@ -40,6 +41,8 @@ export const App: React.FC = () => {
     mode: 'guided',
     bankSource: 'all',
   });
+  const isFirstRenderRef = useRef(true);
+  const pendingScrollTargetRef = useRef<string | null>(null);
 
   const {
     profile,
@@ -71,21 +74,42 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    const targetId = pendingScrollTargetRef.current;
+    pendingScrollTargetRef.current = null;
+    if (targetId) {
+      scrollToElementById(targetId, 'smooth');
+    } else {
+      scrollToPageTop('smooth');
+    }
+  }, [view, studyChapterId]);
+
   const navigate = (nextView: AppView, chapterOverride?: number, scrollTargetId?: string) => {
+    const prevView = view;
+    const prevChapter = studyChapterId;
+    const targetChapter = chapterOverride ?? studyChapterId;
+    pendingScrollTargetRef.current = scrollTargetId ?? null;
+
     setView(nextView);
     if (nextView === 'study') {
-      const ch = chapterOverride ?? studyChapterId;
-      setStudyChapterId(ch);
-      window.location.hash = `#/study/${ch}`;
+      setStudyChapterId(targetChapter);
+      window.location.hash = `#/study/${targetChapter}`;
     } else {
       window.location.hash = `#/${nextView}`;
     }
-    if (scrollTargetId) {
-      setTimeout(() => {
-        document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // If view and chapter did not change, still scroll cleanly to target or top
+    if (prevView === nextView && (nextView !== 'study' || prevChapter === targetChapter)) {
+      pendingScrollTargetRef.current = null;
+      if (scrollTargetId) {
+        scrollToElementById(scrollTargetId, 'smooth');
+      } else {
+        scrollToPageTop('smooth');
+      }
     }
   };
 
@@ -95,9 +119,11 @@ export const App: React.FC = () => {
     priorityTier?: PriorityTier | 'all';
     sortByPriority?: boolean;
     focusQuestionId?: string;
-    mode?: 'guided' | 'bank';
+    mode?: 'guided' | 'bank' | 'exam';
     bankSource?: string;
   }) => {
+    const inferredMode =
+      opts?.mode ?? (opts?.focusQuestionId?.startsWith('bank-') ? 'bank' : 'guided');
     setPracticeFilters({
       chapterId: opts?.chapterId ?? 'goal',
       category: 'all',
@@ -105,7 +131,7 @@ export const App: React.FC = () => {
       priorityTier: opts?.priorityTier ?? 'all',
       sortByPriority: opts?.sortByPriority ?? false,
       focusQuestionId: opts?.focusQuestionId,
-      mode: opts?.mode ?? 'guided',
+      mode: inferredMode,
       bankSource: opts?.bankSource ?? 'all',
     });
     navigate('practice');
@@ -130,7 +156,7 @@ export const App: React.FC = () => {
         status: 'unanswered',
       });
     } else {
-      handleOpenPractice({ chapterId: 'goal', status: 'all' });
+      handleOpenPractice({ chapterId: 'goal', status: 'all', mode: 'exam' });
     }
   };
 
@@ -154,7 +180,14 @@ export const App: React.FC = () => {
 
       <Header
         currentView={view}
-        onNavigate={(v) => navigate(v)}
+        onNavigate={(v) => {
+          if (v === 'practice') {
+            setPracticeFilters((prev) =>
+              prev.focusQuestionId ? { ...prev, focusQuestionId: undefined } : prev
+            );
+          }
+          navigate(v);
+        }}
         theme={profile.student.theme}
         onToggleTheme={toggleTheme}
         retryBadgeCount={analytics.weakCount}
@@ -162,7 +195,11 @@ export const App: React.FC = () => {
 
       <main className="main-content">
         <div className="container">
-          {view === 'overview' && (
+          <div
+            key={view === 'study' ? `study-${studyChapterId}` : view}
+            className="view-stage"
+          >
+            {view === 'overview' && (
             <OverviewView
               studentName={profile.student.name}
               examGoalTitle={profile.student.examGoalTitle}
@@ -171,6 +208,7 @@ export const App: React.FC = () => {
               goalMasteredQuestions={analytics.goalMasteredQuestions}
               goalTotalQuestions={analytics.goalTotalQuestions}
               bankTotalQuestions={analytics.bankTotalQuestions}
+              bankAnsweredCount={analytics.bankAnsweredCount}
               bankMasteredQuestions={analytics.bankMasteredQuestions}
               bankMasteryPercent={analytics.bankMasteryPercent}
               goalBankTotal={analytics.goalBankTotal}
@@ -219,6 +257,7 @@ export const App: React.FC = () => {
               examGoalChapters={profile.student.examGoalChapters}
               examGoalTitle={profile.student.examGoalTitle}
               onChangeFilters={setPracticeFilters}
+              onOpenStudy={(chId) => navigate('study', chId)}
               questionProgress={profile.questionProgress}
               weakQuestionIds={analytics.weakQuestionIds}
               onRecordAttempt={recordAttempt}
@@ -250,6 +289,7 @@ export const App: React.FC = () => {
               }}
             />
           )}
+          </div>
         </div>
       </main>
 

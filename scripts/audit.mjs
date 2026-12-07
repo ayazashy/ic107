@@ -21,7 +21,22 @@ const KNOWN_OCR_ARTIFACTS = [
   'ليتلوكم',
   'لكسوب',
   'على منايرة',
+  'لِلمَلاةِ',
+  'للملاة',
+  'نِكَرِ',
+  'وَابْتَعُوا',
+  'وَالْكُرُوا',
+  'نذب',
+  'بالنقوى',
+  'أخرج حق',
+  'اصعبية',
+  'بعبير',
+  'بالخاينة',
+  'انفضوا من مولك',
 ];
+
+const ARABIC_CHAR_REGEX = /[\u0600-\u06FF]/;
+const CURLY_ARABIC_REGEX = /\{[^}\n]*[\u0600-\u06FF][^}\n]*\}/;
 
 const LAZY_MCQ_PATTERNS = [
   'جميع ما سبق',
@@ -76,6 +91,19 @@ for (const file of files) {
         }
       }
     }
+    const contentLines = content.split(/\r?\n/);
+    contentLines.forEach((line, idx) => {
+      if (file.endsWith('bankQuestions.ts') && CURLY_ARABIC_REGEX.test(line)) {
+        console.error(`RAW CURLY BRACES AROUND ARABIC at ${path.relative(ROOT, file)}:${idx + 1}`);
+        hasErrors = true;
+      }
+      const openCount = (line.match(/﴿/g) ?? []).length;
+      const closeCount = (line.match(/﴾/g) ?? []).length;
+      if (openCount !== closeCount && ARABIC_CHAR_REGEX.test(line)) {
+        console.error(`UNBALANCED QURAN PARENS at ${path.relative(ROOT, file)}:${idx + 1}`);
+        hasErrors = true;
+      }
+    });
   }
 }
 

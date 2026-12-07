@@ -211,3 +211,25 @@ export const IconAward: React.FC<IconProps> = ({ size = 17, className }) => (
   </svg>
 );
 
+export const IconChevronDown: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+);
+
+export const IconFilter: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M3 5h18" />
+    <path d="M6 12h12" />
+    <path d="M10 19h4" />
+  </svg>
+);
+
+export const IconClipboardCheck: React.FC<IconProps> = ({ size = 17, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 2h6v3H9z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+

@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHAPTERS } from '../data/chapters';
 import {
   ALL_QUESTIONS,
   CATEGORY_LABELS,
   CATEGORY_SHORT_LABELS,
-  IMPORTANCE_LABELS,
 } from '../data/questions';
 import { BANK_EXAM_QUESTIONS, BANK_SOURCE_SUMMARY } from '../data/questions/bankQuestions';
 import {
@@ -19,14 +18,20 @@ import { evaluateAnswer } from '../engine/grader';
 import { QuestionAnswerMode, QuestionProgress } from '../store/profileStore';
 import { CompleteQuestion, EvaluationResult, QuestionCategory } from '../types/ic107';
 import { trackEvent } from '../utils/analytics';
+import { scrollToPageTop } from '../utils/scroll';
+import { CustomSelect } from '../components/CustomSelect';
 import {
   IconArrowLeft,
   IconArrowRight,
+  IconBook,
   IconBookmark,
   IconBulb,
   IconCheck,
+  IconClipboardCheck,
   IconClose,
+  IconFilter,
   IconFlame,
+  IconLink,
   IconPartial,
   IconRefresh,
   IconSort,
@@ -35,11 +40,11 @@ import {
 export interface PracticeFilters {
   chapterId: number | 'all' | 'goal';
   category: QuestionCategory | 'all';
-  status: 'all' | 'unanswered' | 'weak' | 'bookmarked';
+  status: 'all' | 'unanswered' | 'solved' | 'weak' | 'bookmarked';
   priorityTier?: PriorityTier | 'all';
   sortByPriority?: boolean;
   focusQuestionId?: string;
-  mode?: 'guided' | 'bank';
+  mode?: 'guided' | 'bank' | 'exam';
   bankSource?: string;
 }
 
@@ -48,6 +53,7 @@ interface PracticeViewProps {
   examGoalChapters: number[];
   examGoalTitle: string;
   onChangeFilters: (next: PracticeFilters) => void;
+  onOpenStudy: (chapterId: number) => void;
   questionProgress: Record<string, QuestionProgress>;
   weakQuestionIds: string[];
   onRecordAttempt: (
@@ -62,6 +68,21 @@ interface PracticeViewProps {
 }
 
 type PracticeMode = 'guided' | 'bank' | 'exam';
+type ExamSourceOption = 'bank' | 'guided' | 'mixed';
+type ExamStage = 'setup' | 'running' | 'graded';
+
+interface PreparedMcqItem {
+  text: string;
+  isCorrect: boolean;
+}
+
+interface BatchExamSession {
+  stage: ExamStage;
+  questions: CompleteQuestion[];
+  optionsById: Record<string, PreparedMcqItem[]>;
+  selections: Record<string, number>;
+  reviewFilter: 'all' | 'wrong';
+}
 
 const BANK_ADAPTED_QUESTIONS: CompleteQuestion[] = BANK_EXAM_QUESTIONS.map((b) => {
   const linked = b.linkedQuestionId
@@ -103,6 +124,12 @@ const LINKED_ID_BY_BANK_ID: Record<string, string> = Object.fromEntries(
   BANK_EXAM_QUESTIONS.filter((b) => b.linkedQuestionId).map((b) => [b.id, b.linkedQuestionId!])
 );
 
+const BANK_IDS_BY_LINKED_ID: Record<string, string[]> = {};
+for (const b of BANK_EXAM_QUESTIONS) {
+  if (!b.linkedQuestionId) continue;
+  (BANK_IDS_BY_LINKED_ID[b.linkedQuestionId] ??= []).push(b.id);
+}
+
 const BANK_META_BY_ID = Object.fromEntries(BANK_EXAM_QUESTIONS.map((b) => [b.id, b]));
 
 function getEffectiveFrequency(questionId: string): QuestionFrequencyInfo {
@@ -132,26 +159,17 @@ function getEffectiveFrequency(questionId: string): QuestionFrequencyInfo {
   };
 }
 
-interface ExamSessionState {
-  questions: CompleteQuestion[];
-  currentIndex: number;
-  answers: Record<string, string>;
-  results: Record<string, { score: number; mode: QuestionAnswerMode; evalRes?: EvaluationResult; selectedMcq?: number }>;
-  finished: boolean;
-}
-
 const ARABIC_LETTERS = ['أ', 'ب', 'ج'] as const;
+const EXAM_PRESET_COUNTS = [10, 20, 30, 40, 50] as const;
 
-function shuffleMcqOptions(question: CompleteQuestion, seed: number): {
-  items: { text: string; isCorrect: boolean }[];
-} {
+function buildMcqOptions(question: CompleteQuestion, seed: number): PreparedMcqItem[] {
   const indexed = question.mcq.options.map((text, idx) => ({
     text,
     isCorrect: idx === question.mcq.correctIndex,
   }));
-  // Preserve exact bank order (أ، ب، ج) for verbatim past-exam bank questions
+  // Keep original option order (أ، ب، ج) for past-exam bank questions
   if (question.mcq.bankSource) {
-    return { items: indexed };
+    return indexed;
   }
   let h = seed;
   for (let i = 0; i < question.id.length; i++) {
@@ -163,39 +181,61 @@ function shuffleMcqOptions(question: CompleteQuestion, seed: number): {
     const j = h % (i + 1);
     [out[i], out[j]] = [out[j], out[i]];
   }
-  return { items: out };
+  return out;
 }
 
-function pickExamQuestions(
+function getExamPool(
+  source: ExamSourceOption,
   scope: number | 'all' | 'goal',
-  goalChapters: number[],
-  sourceMode: 'guided' | 'bank' = 'guided',
-  count = 10
+  goalChapters: number[]
 ): CompleteQuestion[] {
   const goalSet = new Set(goalChapters);
-  const basePool = sourceMode === 'bank' ? BANK_ADAPTED_QUESTIONS : ALL_QUESTIONS;
-  const pool = basePool.filter((q) => {
+  const base =
+    source === 'bank'
+      ? BANK_ADAPTED_QUESTIONS
+      : source === 'guided'
+        ? ALL_QUESTIONS
+        : [...BANK_ADAPTED_QUESTIONS, ...ALL_QUESTIONS];
+
+  return base.filter((q) => {
     if (scope === 'all') return true;
     if (scope === 'goal') return goalSet.has(q.chapterId);
     return q.chapterId === scope;
   });
+}
+
+function sampleBatchExamQuestions(pool: CompleteQuestion[], requestedCount: number): CompleteQuestion[] {
+  const targetCount = Math.max(1, Math.min(requestedCount, pool.length));
   const sorted = [...pool].sort((a, b) => {
     const fa = getEffectiveFrequency(a.id);
     const fb = getEffectiveFrequency(b.id);
     if (fa.priorityTier !== fb.priorityTier) return fa.priorityTier - fb.priorityTier;
     if (fb.distinctExams !== fa.distinctExams) return fb.distinctExams - fa.distinctExams;
-    if (a.importance === 'core' && b.importance !== 'core') return -1;
-    if (b.importance === 'core' && a.importance !== 'core') return 1;
     return 0;
   });
-  // Take weighted top slice so high-repeat questions lead mock exams cleanly
-  const highYieldPool = sorted.slice(0, Math.min(sorted.length, Math.max(count * 2, 24)));
-  const shuffled = [...highYieldPool];
-  for (let i = shuffled.length - 1; i > 0; i--) {
+
+  const windowSize = Math.min(sorted.length, Math.max(targetCount * 2, Math.min(sorted.length, 30)));
+  const candidates = [...sorted.slice(0, windowSize)];
+  for (let i = candidates.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
   }
-  return shuffled.slice(0, Math.min(count, shuffled.length));
+  return candidates.slice(0, targetCount);
+}
+
+function createBatchSession(questions: CompleteQuestion[]): BatchExamSession {
+  const seedBase = Date.now() % 100000;
+  const optionsById: Record<string, PreparedMcqItem[]> = {};
+  questions.forEach((q, idx) => {
+    optionsById[q.id] = buildMcqOptions(q, seedBase + idx);
+  });
+  return {
+    stage: 'running',
+    questions,
+    optionsById,
+    selections: {},
+    reviewFilter: 'all',
+  };
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -203,6 +243,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   examGoalChapters,
   examGoalTitle,
   onChangeFilters,
+  onOpenStudy,
   questionProgress,
   weakQuestionIds,
   onRecordAttempt,
@@ -210,9 +251,6 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onMarkSelfVerified,
 }) => {
   const [mode, setMode] = useState<PracticeMode>(filters.mode ?? 'guided');
-  const [lastExamSourceMode, setLastExamSourceMode] = useState<'guided' | 'bank'>(
-    filters.mode ?? 'guided'
-  );
   const [bankSourceFilter, setBankSourceFilter] = useState<string>(filters.bankSource ?? 'all');
   const [answerMode, setAnswerMode] = useState<QuestionAnswerMode>('mcq');
   const [sessionQueue, setSessionQueue] = useState<string[]>([]);
@@ -224,24 +262,32 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [mcqSubmitted, setMcqSubmitted] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
-  const [examSession, setExamSession] = useState<ExamSessionState | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [questionSeed, setQuestionSeed] = useState(0);
+  const questionCardRef = useRef<HTMLElement | null>(null);
+
+  // Batch exam configuration & active session state
+  const [examSource, setExamSource] = useState<ExamSourceOption>('bank');
+  const [examScope, setExamScope] = useState<number | 'all' | 'goal'>('goal');
+  const [examCount, setExamCount] = useState<number>(20);
+  const [batchExam, setBatchExam] = useState<BatchExamSession | null>(null);
 
   useEffect(() => {
     if (filters.mode) {
       setMode(filters.mode);
-      setExamSession(null);
+      if (filters.mode !== 'exam') {
+        setBatchExam(null);
+      }
     }
     if (filters.bankSource) {
       setBankSourceFilter(filters.bankSource);
     }
   }, [filters.mode, filters.bankSource]);
 
-  const filteredQuestions = useMemo(() => {
-    const weakSet = new Set(weakQuestionIds);
+  const statusBaseQuestions = useMemo(() => {
     const goalSet = new Set(examGoalChapters);
     const sourcePool = mode === 'bank' ? BANK_ADAPTED_QUESTIONS : ALL_QUESTIONS;
-    const list = sourcePool.filter((q) => {
+    return sourcePool.filter((q) => {
       if (mode === 'bank' && bankSourceFilter !== 'all') {
         const meta = BANK_META_BY_ID[q.id];
         const matchesSource =
@@ -255,8 +301,22 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       if (tierFilter !== 'all' && getEffectiveFrequency(q.id).priorityTier !== tierFilter) {
         return false;
       }
+      return true;
+    });
+  }, [filters.chapterId, filters.category, filters.priorityTier, mode, bankSourceFilter, examGoalChapters]);
+
+  const unansweredCount = useMemo(
+    () => statusBaseQuestions.filter((q) => (questionProgress[q.id]?.attempts ?? 0) === 0).length,
+    [statusBaseQuestions, questionProgress]
+  );
+  const solvedCount = statusBaseQuestions.length - unansweredCount;
+
+  const filteredQuestions = useMemo(() => {
+    const weakSet = new Set(weakQuestionIds);
+    const list = statusBaseQuestions.filter((q) => {
       const prog = questionProgress[q.id];
       if (filters.status === 'unanswered' && (prog?.attempts ?? 0) > 0) return false;
+      if (filters.status === 'solved' && (prog?.attempts ?? 0) === 0) return false;
       if (filters.status === 'weak' && !weakSet.has(q.id)) return false;
       if (filters.status === 'bookmarked' && !prog?.bookmarked) return false;
       return true;
@@ -272,24 +332,18 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       });
     }
     return list;
-  }, [filters, mode, bankSourceFilter, examGoalChapters, questionProgress, weakQuestionIds]);
+  }, [statusBaseQuestions, filters.status, filters.sortByPriority, questionProgress, weakQuestionIds]);
 
-  const filterSignature = `${mode}|${bankSourceFilter}|${filters.chapterId}|${filters.category}|${filters.status}|${filters.priorityTier ?? 'all'}|${filters.sortByPriority ? '1' : '0'}|${filters.focusQuestionId ?? ''}`;
+  const listSignature = `${mode}|${bankSourceFilter}|${filters.chapterId}|${filters.category}|${filters.status}|${filters.priorityTier ?? 'all'}|${filters.sortByPriority ? '1' : '0'}`;
 
-  // Rebuild guided/bank session queue when filters change
   useEffect(() => {
+    if (mode === 'exam') return;
     const ids = filteredQuestions.map((q) => q.id);
     setSessionQueue(ids);
     setRetryInjectedAt({});
     setRetryScheduledNotice(false);
 
     if (filters.focusQuestionId) {
-      const targetIsBank = filters.focusQuestionId.startsWith('bank-');
-      if (targetIsBank && mode !== 'bank') {
-        setMode('bank');
-      } else if (!targetIsBank && mode === 'bank') {
-        setMode('guided');
-      }
       const idx = ids.indexOf(filters.focusQuestionId);
       setCurrentIdx(idx >= 0 ? idx : 0);
     } else {
@@ -301,34 +355,105 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setMcqSubmitted(false);
     setEvaluation(null);
     setShowHint(false);
-  }, [filterSignature]);
+    setQuestionSeed((s) => s + 1);
+  }, [listSignature]);
+
+  // Handle focusQuestionId jumps even when filter signature stays unchanged
+  useEffect(() => {
+    if (!filters.focusQuestionId || mode === 'exam') return;
+    const idx = sessionQueue.indexOf(filters.focusQuestionId);
+    if (idx >= 0) {
+      setCurrentIdx(idx);
+      setAnswerMode('mcq');
+      setAnswerText('');
+      setSelectedMcqIdx(null);
+      setMcqSubmitted(false);
+      setEvaluation(null);
+      setShowHint(false);
+      setQuestionSeed((s) => s + 1);
+    }
+  }, [filters.focusQuestionId]);
+
+  const scrollQuestionCardIfClipped = () => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      const el = questionCardRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      // Only adjust if card top scrolled out above sticky header; avoid jumping to top of page
+      if (rect.top < 70 || rect.top > window.innerHeight * 0.72) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  };
+
+  const handleSelectMode = (nextMode: PracticeMode) => {
+    setMode(nextMode);
+    if (nextMode !== 'exam') {
+      setBatchExam(null);
+    }
+    setCurrentIdx(0);
+    setAnswerMode('mcq');
+    setAnswerText('');
+    setSelectedMcqIdx(null);
+    setMcqSubmitted(false);
+    setEvaluation(null);
+    setShowHint(false);
+    setRetryScheduledNotice(false);
+
+    // Clear any stale focus lock and avoid empty retry state when switching tabs
+    let nextStatus = filters.status;
+    if (nextStatus === 'weak' && (nextMode === 'guided' || nextMode === 'bank')) {
+      const hasWeakInTarget = weakQuestionIds.some((id) =>
+        nextMode === 'bank' ? id.startsWith('bank-') : !id.startsWith('bank-')
+      );
+      if (!hasWeakInTarget) {
+        nextStatus = 'all';
+      }
+    }
+
+    onChangeFilters({
+      ...filters,
+      mode: nextMode,
+      status: nextStatus,
+      focusQuestionId: undefined,
+    });
+    if (typeof window !== 'undefined' && window.scrollY > 140) {
+      scrollToPageTop('smooth');
+    }
+  };
 
   const activeQuestion: CompleteQuestion | undefined = useMemo(() => {
-    if (mode === 'exam' && examSession) {
-      return examSession.questions[examSession.currentIndex];
-    }
     const qId = sessionQueue[currentIdx];
     const pool = mode === 'bank' ? BANK_ADAPTED_QUESTIONS : ALL_QUESTIONS;
     return pool.find((q) => q.id === qId) ?? filteredQuestions[0];
-  }, [mode, examSession, sessionQueue, currentIdx, filteredQuestions]);
+  }, [mode, sessionQueue, currentIdx, filteredQuestions]);
 
   const activeProg = activeQuestion ? questionProgress[activeQuestion.id] : undefined;
   const isDynamicRetryTurn =
     (mode === 'guided' || mode === 'bank') &&
     Boolean(retryInjectedAt[currentIdx] || (activeProg?.needsRetry && filters.status === 'weak'));
 
-  const shuffledMcq = useMemo(() => {
-    if (!activeQuestion) return null;
-    const seed = (activeProg?.attempts ?? 0) + currentIdx;
-    return shuffleMcqOptions(activeQuestion, seed);
-  }, [activeQuestion, activeProg?.attempts, currentIdx]);
+  const activeMcqItems = useMemo(() => {
+    if (!activeQuestion) return [];
+    return buildMcqOptions(activeQuestion, questionSeed + currentIdx);
+  }, [activeQuestion, questionSeed, currentIdx]);
+
+  const availableExamPool = useMemo(
+    () => getExamPool(examSource, examScope, examGoalChapters),
+    [examSource, examScope, examGoalChapters]
+  );
+
+  const clampedExamCount = useMemo(
+    () => Math.max(1, Math.min(examCount, Math.max(1, availableExamPool.length))),
+    [examCount, availableExamPool.length]
+  );
 
   const scheduleDynamicRetry = (qId: string) => {
     if (mode !== 'guided' && mode !== 'bank') return;
     setRetryScheduledNotice(true);
     setSessionQueue((prev) => {
       const insertAt = Math.min(prev.length, currentIdx + 3);
-      // Avoid duplicate retry within the next 3 positions
       const upcoming = prev.slice(currentIdx + 1, insertAt + 1);
       if (upcoming.includes(qId)) return prev;
       const next = [...prev];
@@ -362,28 +487,6 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }
   };
 
-  const handleStartExam = (overrideSource?: 'guided' | 'bank') => {
-    const chosenSource =
-      overrideSource ?? (mode === 'exam' ? lastExamSourceMode : mode === 'bank' ? 'bank' : 'guided');
-    setLastExamSourceMode(chosenSource);
-    const qs = pickExamQuestions(filters.chapterId, examGoalChapters, chosenSource, 10);
-    setMode('exam');
-    setAnswerMode('mcq');
-    setExamSession({
-      questions: qs,
-      currentIndex: 0,
-      answers: {},
-      results: {},
-      finished: false,
-    });
-    setAnswerText('');
-    setSelectedMcqIdx(null);
-    setMcqSubmitted(false);
-    setEvaluation(null);
-    setShowHint(false);
-    setRetryScheduledNotice(false);
-  };
-
   const handleEvaluateEssay = () => {
     if (!activeQuestion) return;
     const res = evaluateAnswer(activeQuestion, answerText);
@@ -406,27 +509,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       });
     }
 
-    if (res.score < 75 && (mode === 'guided' || mode === 'bank')) {
+    if (res.score < 75) {
       scheduleDynamicRetry(activeQuestion.id);
     } else {
       setRetryScheduledNotice(false);
     }
-
-    if (mode === 'exam' && examSession) {
-      setExamSession({
-        ...examSession,
-        answers: { ...examSession.answers, [activeQuestion.id]: answerText },
-        results: {
-          ...examSession.results,
-          [activeQuestion.id]: { score: res.score, mode: 'essay', evalRes: res },
-        },
-      });
-    }
   };
 
   const handleSubmitMcq = () => {
-    if (!activeQuestion || !shuffledMcq || selectedMcqIdx === null) return;
-    const chosen = shuffledMcq.items[selectedMcqIdx];
+    if (!activeQuestion || activeMcqItems.length === 0 || selectedMcqIdx === null) return;
+    const chosen = activeMcqItems[selectedMcqIdx];
     const score = chosen.isCorrect ? 100 : 0;
     setMcqSubmitted(true);
     const wasRetry = Boolean(activeProg?.needsRetry || retryInjectedAt[currentIdx]);
@@ -448,51 +540,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       });
     }
 
-    if (!chosen.isCorrect && (mode === 'guided' || mode === 'bank')) {
+    if (!chosen.isCorrect) {
       scheduleDynamicRetry(activeQuestion.id);
     } else {
       setRetryScheduledNotice(false);
     }
-
-    if (mode === 'exam' && examSession) {
-      setExamSession({
-        ...examSession,
-        answers: { ...examSession.answers, [activeQuestion.id]: chosen.text },
-        results: {
-          ...examSession.results,
-          [activeQuestion.id]: { score, mode: 'mcq', selectedMcq: selectedMcqIdx },
-        },
-      });
-    }
   };
 
   const handleGoQuestion = (nextIdx: number) => {
-    if (mode === 'exam' && examSession) {
-      if (nextIdx >= examSession.questions.length) {
-        const scores = examSession.questions.map((q) => examSession.results[q.id]?.score ?? 0);
-        const avg = scores.length
-          ? Math.round(scores.reduce((acc, s) => acc + s, 0) / scores.length)
-          : 0;
-        trackEvent('exam_completed', {
-          count: examSession.questions.length,
-          averageScore: avg,
-        });
-        setExamSession({ ...examSession, finished: true });
-        return;
-      }
-      const nextQ = examSession.questions[nextIdx];
-      const prevRes = examSession.results[nextQ.id];
-      setExamSession({ ...examSession, currentIndex: nextIdx });
-      setAnswerMode(prevRes?.mode ?? 'mcq');
-      setAnswerText(examSession.answers[nextQ.id] ?? '');
-      setEvaluation(prevRes?.evalRes ?? null);
-      setSelectedMcqIdx(prevRes?.selectedMcq ?? null);
-      setMcqSubmitted(Boolean(prevRes && prevRes.mode === 'mcq'));
-      setShowHint(false);
-      setRetryScheduledNotice(false);
-      return;
-    }
-
     if (sessionQueue.length === 0) return;
     const bounded = (nextIdx + sessionQueue.length) % sessionQueue.length;
     setCurrentIdx(bounded);
@@ -503,12 +558,70 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setEvaluation(null);
     setShowHint(false);
     setRetryScheduledNotice(false);
+    setQuestionSeed((s) => s + 1);
+    scrollQuestionCardIfClipped();
+  };
+
+  const handleStartBatchExam = (customPool?: CompleteQuestion[]) => {
+    const picked = customPool ?? sampleBatchExamQuestions(availableExamPool, clampedExamCount);
+    if (picked.length === 0) return;
+    setMode('exam');
+    setBatchExam(createBatchSession(picked));
+    scrollToPageTop('smooth');
+  };
+
+  const handleSelectBatchOption = (questionId: string, optionIdx: number) => {
+    setBatchExam((prev) => {
+      if (!prev || prev.stage !== 'running') return prev;
+      return {
+        ...prev,
+        selections: {
+          ...prev.selections,
+          [questionId]: optionIdx,
+        },
+      };
+    });
+  };
+
+  const handleSubmitBatchExam = () => {
+    if (!batchExam || batchExam.stage !== 'running') return;
+    let totalScore = 0;
+
+    for (const q of batchExam.questions) {
+      const selIdx = batchExam.selections[q.id];
+      const items = batchExam.optionsById[q.id] ?? [];
+      if (selIdx !== undefined && items[selIdx]) {
+        const chosen = items[selIdx];
+        const sc = chosen.isCorrect ? 100 : 0;
+        totalScore += sc;
+        onRecordAttempt(q.id, q.chapterId, sc, chosen.text, 'mcq');
+      } else {
+        onRecordAttempt(q.id, q.chapterId, 0, '', 'mcq');
+      }
+    }
+
+    const avg = Math.round(totalScore / Math.max(1, batchExam.questions.length));
+    trackEvent('exam_completed', {
+      count: batchExam.questions.length,
+      averageScore: avg,
+    });
+
+    setBatchExam((prev) => (prev ? { ...prev, stage: 'graded', reviewFilter: 'all' } : prev));
+    scrollToPageTop('smooth');
   };
 
   const liveWordCount = useMemo(() => {
     const trimmed = answerText.trim();
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [answerText]);
+
+  const hasActivePracticeFilters =
+    filters.chapterId !== 'goal' ||
+    filters.category !== 'all' ||
+    filters.status !== 'all' ||
+    (filters.priorityTier ?? 'all') !== 'all' ||
+    Boolean(filters.sortByPriority) ||
+    bankSourceFilter !== 'all';
 
   const renderEssayEvaluation = (question: CompleteQuestion, res: EvaluationResult) => {
     const prog = questionProgress[question.id];
@@ -577,8 +690,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   {pt.status === 'matched'
                     ? 'مستوفى'
                     : pt.status === 'partial'
-                    ? 'جزئي'
-                    : 'ناقص'}
+                      ? 'جزئي'
+                      : 'ناقص'}
                 </span>
               </div>
             ))}
@@ -627,607 +740,1104 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     );
   };
 
-  if (mode === 'exam' && examSession?.finished) {
-    const scores = examSession.questions.map((q) => examSession.results[q.id]?.score ?? 0);
-    const avg = scores.length
-      ? Math.round(scores.reduce((acc, s) => acc + s, 0) / scores.length)
-      : 0;
+  // Top Header Subtitle
+  const headerSubtitle = useMemo(() => {
+    if (mode === 'exam') {
+      if (!batchExam) return 'اختر مصدر الأسئلة وعددها ثم ابدأ الاختبار وصحّحه دفعة واحدة';
+      if (batchExam.stage === 'running') {
+        const answered = Object.keys(batchExam.selections).length;
+        return `أجبت على ${answered} من ${batchExam.questions.length} سؤالاً`;
+      }
+      const correct = batchExam.questions.filter((q) => {
+        const s = batchExam.selections[q.id];
+        return s !== undefined && batchExam.optionsById[q.id]?.[s]?.isCorrect;
+      }).length;
+      const pct = Math.round((correct / Math.max(1, batchExam.questions.length)) * 100);
+      return `نتيجة الاختبار: ${correct} من ${batchExam.questions.length} (${pct}%)`;
+    }
+    return `${filteredQuestions.length} سؤالاً مطابقاً للتصفية الحالية`;
+  }, [mode, batchExam, filteredQuestions.length]);
 
-    return (
-      <div className="card">
-        <div className="section-header">
-          <div>
-            <h1 className="page-title">نتيجة الاختبار الشامل</h1>
-            <p className="muted-text" style={{ margin: '4px 0 0' }}>
-              أجبت على {Object.keys(examSession.results).length} من {examSession.questions.length} أسئلة.
-            </p>
-          </div>
-          <div className="score-pill">
-            <span className="score-number">{avg}%</span>
-            <span className={`badge ${avg >= 75 ? 'badge-matched' : 'badge-partial'}`}>
-              متوسط الدرجة
-            </span>
-          </div>
-        </div>
+  const chapterSelectOptions = useMemo(
+    () => [
+      { value: 'goal', label: `وحدات خطتي (${examGoalTitle})` },
+      { value: 'all', label: 'جميع الوحدات (١ – ١٢)' },
+      ...CHAPTERS.map((ch) => ({
+        value: String(ch.id),
+        label: `${ch.numberLabel}: ${ch.title}`,
+      })),
+    ],
+    [examGoalTitle]
+  );
 
-        <div className="weak-list" style={{ marginBottom: '20px' }}>
-          {examSession.questions.map((q, idx) => {
-            const r = examSession.results[q.id];
-            const sc = r?.score ?? 0;
-            return (
-              <div key={q.id} className="weak-item">
-                <div>
-                  <span className="muted-text" style={{ marginLeft: '8px' }}>
-                    س{idx + 1} ({r?.mode === 'mcq' ? 'اختيار من متعدد' : 'مقالي'}):
-                  </span>
-                  <span>{q.prompt}</span>
-                </div>
-                <span className={`badge ${sc >= 75 ? 'badge-matched' : sc >= 50 ? 'badge-partial' : 'badge-missing'}`}>
-                  {sc}%
-                </span>
-              </div>
-            );
-          })}
-        </div>
+  const categorySelectOptions = useMemo(
+    () => [
+      { value: 'all', label: 'جميع الأنواع' },
+      ...(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map((cat) => ({
+        value: cat,
+        label: CATEGORY_LABELS[cat],
+      })),
+    ],
+    []
+  );
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => handleStartExam(lastExamSourceMode)}
-          >
-            <span>اختبار جديد</span>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setMode(lastExamSourceMode);
-              setExamSession(null);
-            }}
-          >
-            <span>
-              {lastExamSourceMode === 'bank'
-                ? 'العودة لبنوك الاختبارات'
-                : 'العودة لأسئلة المنهج'}
-            </span>
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const statusSelectOptions = useMemo(
+    () => [
+      { value: 'all', label: `كل الأسئلة (${statusBaseQuestions.length})` },
+      { value: 'unanswered', label: `لم تُحل بعد (${unansweredCount})` },
+      { value: 'solved', label: `تم حلها (${solvedCount})` },
+      { value: 'weak', label: `للإعادة (${weakQuestionIds.length})` },
+      { value: 'bookmarked', label: 'المحفوظة للمراجعة' },
+    ],
+    [statusBaseQuestions.length, unansweredCount, solvedCount, weakQuestionIds.length]
+  );
+
+  const prioritySelectOptions = useMemo(
+    () => [
+      { value: 'all', label: 'جميع الأولويات' },
+      { value: '1', label: 'أولوية قصوى' },
+      { value: '2', label: 'أولوية عالية' },
+      { value: '3', label: 'أولوية متوسطة' },
+      { value: '4', label: 'داعم للمنهج' },
+    ],
+    []
+  );
+
+  const bankSourceSelectOptions = useMemo(
+    () => [
+      { value: 'all', label: `جميع الاختبارات (${BANK_EXAM_QUESTIONS.length})` },
+      ...BANK_SOURCE_SUMMARY.map((src) => ({
+        value: src.label,
+        label: `${src.label} (${src.rawCount})`,
+      })),
+    ],
+    []
+  );
 
   return (
     <div>
-      <div className="section-header">
+      <div className="practice-toolbar">
         <div>
           <h1 className="page-title">التدريب والاختبار</h1>
           <p className="muted-text" style={{ margin: '4px 0 0' }}>
-            {mode === 'exam' && examSession
-              ? `اختبار — السؤال ${examSession.currentIndex + 1} من ${examSession.questions.length}`
-              : `${filteredQuestions.length} سؤالاً مطابقاً للتصفية الحالية`}
+            {headerSubtitle}
           </p>
         </div>
 
-        <div className="tabs-row" style={{ marginBottom: 0 }}>
+        <div className="segmented-control" role="tablist" aria-label="وضع التدريب والاختبار">
           <button
             type="button"
-            className={`tab-btn ${mode === 'guided' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('guided');
-              setExamSession(null);
-              setEvaluation(null);
-              setMcqSubmitted(false);
-            }}
+            role="tab"
+            aria-selected={mode === 'guided'}
+            className={`seg-btn ${mode === 'guided' ? 'active' : ''}`}
+            onClick={() => handleSelectMode('guided')}
           >
             أسئلة المنهج ({ALL_QUESTIONS.length})
           </button>
           <button
             type="button"
-            className={`tab-btn ${mode === 'bank' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('bank');
-              setExamSession(null);
-              setEvaluation(null);
-              setMcqSubmitted(false);
-            }}
+            role="tab"
+            aria-selected={mode === 'bank'}
+            className={`seg-btn ${mode === 'bank' ? 'active' : ''}`}
+            onClick={() => handleSelectMode('bank')}
           >
-            بنوك الاختبارات ({BANK_EXAM_QUESTIONS.length})
+            الاختبارات السابقة ({BANK_EXAM_QUESTIONS.length})
           </button>
           <button
             type="button"
-            className={`tab-btn ${mode === 'exam' ? 'active' : ''}`}
-            onClick={() => handleStartExam()}
+            role="tab"
+            aria-selected={mode === 'exam'}
+            className={`seg-btn ${mode === 'exam' ? 'active' : ''}`}
+            onClick={() => handleSelectMode('exam')}
           >
-            اختبار (١٠ أسئلة)
+            محاكاة اختبار
           </button>
         </div>
       </div>
 
-      {(mode === 'guided' || mode === 'bank') && (
-        <div className="filters-wrapper">
-          <div className="mobile-filter-toggle">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setShowMobileFilters((p) => !p)}
-              aria-expanded={showMobileFilters}
-            >
-              <span>{showMobileFilters ? 'إخفاء التصفية' : 'تصفية الأسئلة'}</span>
-            </button>
-            <span className="muted-text">
-              {filters.chapterId === 'goal'
-                ? examGoalTitle
-                : filters.chapterId === 'all'
-                ? 'كل الوحدات'
-                : `الوحدة ${filters.chapterId}`}
-              {weakQuestionIds.length > 0 ? ` · للإعادة (${weakQuestionIds.length})` : ''}
-            </span>
-          </div>
+      {/* Mode: Batch Exam Simulation */}
+      {mode === 'exam' && (
+        <div key={batchExam ? batchExam.stage : 'setup'} className="mode-stage">
+          {(!batchExam || batchExam.stage === 'setup') && (
+            <section className="card exam-setup-card" aria-label="إعداد الاختبار التجريبي">
+              <div>
+                <h2 className="section-title">إعداد اختبار دفعة واحدة</h2>
+                <p className="muted-text" style={{ margin: '4px 0 0' }}>
+                  اختر عدد الأسئلة ونطاقها، وأجب عن جميع الأسئلة أولاً ثم اضغط على تصحيح الاختبار لمعرفة درجتك دفعة واحدة.
+                </p>
+              </div>
 
-          <div className={`filters-bar ${showMobileFilters ? 'open' : ''}`}>
-            <select
-              className="select-input"
-              aria-label="تصفية حسب الوحدة"
-              value={filters.chapterId}
-              onChange={(e) => {
-                const val = e.target.value;
-                onChangeFilters({
-                  ...filters,
-                  focusQuestionId: undefined,
-                  chapterId: val === 'all' || val === 'goal' ? val : Number(val),
-                });
-              }}
-            >
-              <option value="goal">وحدات اختباري ({examGoalTitle})</option>
-              <option value="all">جميع الوحدات (١ – ١٢)</option>
-              {CHAPTERS.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  {ch.numberLabel}: {ch.title}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="select-input"
-              aria-label="تصفية حسب نوع السؤال"
-              value={filters.category}
-              onChange={(e) =>
-                onChangeFilters({
-                  ...filters,
-                  focusQuestionId: undefined,
-                  category: e.target.value as QuestionCategory | 'all',
-                })
-              }
-            >
-              <option value="all">جميع الأنواع</option>
-              {(Object.keys(CATEGORY_LABELS) as QuestionCategory[]).map((cat) => (
-                <option key={cat} value={cat}>
-                  {CATEGORY_LABELS[cat]}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="select-input"
-              aria-label="تصفية حسب الحالة"
-              value={filters.status}
-              onChange={(e) =>
-                onChangeFilters({
-                  ...filters,
-                  focusQuestionId: undefined,
-                  status: e.target.value as PracticeFilters['status'],
-                })
-              }
-            >
-              <option value="all">كل الأسئلة</option>
-              <option value="unanswered">لم يُجب عنها</option>
-              <option value="weak">للإعادة التلقائية ({weakQuestionIds.length})</option>
-              <option value="bookmarked">المحفوظة للمراجعة</option>
-            </select>
-
-            <select
-              className="select-input"
-              aria-label="تصفية حسب الأولوية في الاختبارات"
-              value={filters.priorityTier ?? 'all'}
-              onChange={(e) => {
-                const v = e.target.value;
-                onChangeFilters({
-                  ...filters,
-                  focusQuestionId: undefined,
-                  priorityTier: v === 'all' ? 'all' : (Number(v) as PriorityTier),
-                });
-              }}
-            >
-              <option value="all">جميع الأولويات</option>
-              <option value={1}>أولوية قصوى (Tier 1)</option>
-              <option value={2}>أولوية عالية (Tier 2)</option>
-              <option value={3}>أولوية متوسطة (Tier 3)</option>
-              <option value={4}>تكميلي للمنهج (Tier 4)</option>
-            </select>
-
-            {mode === 'bank' && (
-              <select
-                className="select-input"
-                aria-label="تصفية حسب نموذج الاختبار"
-                value={bankSourceFilter}
-                onChange={(e) => setBankSourceFilter(e.target.value)}
-              >
-                <option value="all">جميع النماذج الثمانية ({BANK_EXAM_QUESTIONS.length})</option>
-                {BANK_SOURCE_SUMMARY.map((src) => (
-                  <option key={src.code} value={src.label}>
-                    {src.label} ({src.rawCount})
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <button
-              type="button"
-              className={`btn btn-sm ${filters.sortByPriority ? 'btn-primary' : ''}`}
-              onClick={() =>
-                onChangeFilters({
-                  ...filters,
-                  focusQuestionId: undefined,
-                  sortByPriority: !filters.sortByPriority,
-                })
-              }
-              title="ترتيب الأسئلة من الأعلى تكراراً في الاختبارات السابقة"
-            >
-              <IconSort size={14} />
-              <span>{filters.sortByPriority ? 'مرتّب بالأولوية' : 'ترتيب بالأولوية'}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!activeQuestion ? (
-        <div className="card">
-          <p className="muted-text" style={{ margin: '0 0 12px' }}>
-            لا توجد أسئلة مطابقة لمعايير التصفية الحالية.
-          </p>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() =>
-              onChangeFilters({
-                chapterId: 'all',
-                category: 'all',
-                status: 'all',
-                priorityTier: 'all',
-              })
-            }
-          >
-            عرض جميع الأسئلة (١ – ١٢)
-          </button>
-        </div>
-      ) : (
-        <article className="card question-card">
-          {(() => {
-            const qFreq = getEffectiveFrequency(activeQuestion.id);
-            const tierMeta = PRIORITY_TIER_META[qFreq.priorityTier];
-            const sourcesBadgeText =
-              activeQuestion.mcq.bankSources && activeQuestion.mcq.bankSources.length > 1
-                ? activeQuestion.mcq.bankSources.join(' · ')
-                : activeQuestion.mcq.bankSource;
-            return (
-              <>
-                <div className="question-meta-row">
-                  <div className="question-badges">
-                    <span className="badge badge-primary">الوحدة {activeQuestion.chapterId}</span>
-                    <span className={`badge tier-badge-t${qFreq.priorityTier}`}>
-                      {qFreq.priorityTier === 1 && <IconFlame size={12} />}
-                      <span>
-                        {tierMeta.shortLabel}
-                        {qFreq.distinctExams > 0
-                          ? ` · ${qFreq.distinctExams}/٨ نماذج (${qFreq.totalOccurrences}×)`
-                          : ''}
-                      </span>
-                    </span>
-                    <span className="badge">{CATEGORY_SHORT_LABELS[activeQuestion.category]}</span>
-                    {sourcesBadgeText && (
-                      <span className="badge badge-matched">
-                        نص البنك الحرفي · {sourcesBadgeText}
-                      </span>
-                    )}
-                    <span className="badge badge-accent">
-                      {IMPORTANCE_LABELS[activeQuestion.importance]}
-                    </span>
-                    <span className="badge">{activeQuestion.pageRef}</span>
-                    {isDynamicRetryTurn && (
-                      <span className="badge badge-partial">
-                        إعادة تلقائية — لم يُتقن في المحاولة الأولى
-                      </span>
-                    )}
-                    {mode === 'guided' || mode === 'bank' ? (
-                      <span className="muted-text">
-                        ({currentIdx + 1} / {sessionQueue.length || filteredQuestions.length})
-                      </span>
-                    ) : null}
-                  </div>
-
+              <div className="exam-setup-group">
+                <span className="exam-setup-label">مصدر الأسئلة</span>
+                <div className="segmented-control" role="radiogroup" aria-label="مصدر أسئلة الاختبار">
                   <button
                     type="button"
-                    className="icon-btn"
-                    onClick={() => onToggleBookmark(activeQuestion.id)}
-                    aria-label="حفظ السؤال للمراجعة"
-                    title="حفظ السؤال"
-                    style={{
-                      color: activeProg?.bookmarked ? 'var(--primary)' : undefined,
-                    }}
+                    className={`seg-btn ${examSource === 'bank' ? 'active' : ''}`}
+                    onClick={() => setExamSource('bank')}
                   >
-                    <IconBookmark size={17} filled={Boolean(activeProg?.bookmarked)} />
+                    الاختبارات السابقة
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-btn ${examSource === 'guided' ? 'active' : ''}`}
+                    onClick={() => setExamSource('guided')}
+                  >
+                    أسئلة المنهج
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-btn ${examSource === 'mixed' ? 'active' : ''}`}
+                    onClick={() => setExamSource('mixed')}
+                  >
+                    شامل (المصدران)
                   </button>
                 </div>
-
-                {qFreq.examCodes.length > 0 && (
-                  <div className="question-exam-sources">
-                    <span className="muted-text" style={{ fontSize: '0.79rem' }}>
-                      ورد في:
-                    </span>
-                    {qFreq.examCodes.map((code) => (
-                      <span key={code} className="exam-mini-chip">
-                        {EXAM_SOURCE_BY_CODE[code].shortLabel}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </>
-            );
-          })()}
-
-          <div className="mode-switch-row">
-            <span className="muted-text" style={{ fontSize: '0.86rem' }}>
-              نمط الإجابة:
-            </span>
-            <div className="segmented-control" role="group" aria-label="تبديل نمط السؤال">
-              <button
-                type="button"
-                className={`seg-btn ${answerMode === 'mcq' ? 'active' : ''}`}
-                onClick={() => handleSwitchAnswerMode('mcq')}
-                aria-pressed={answerMode === 'mcq'}
-              >
-                اختيار من متعدد
-              </button>
-              <button
-                type="button"
-                className={`seg-btn ${answerMode === 'essay' ? 'active' : ''}`}
-                onClick={() => handleSwitchAnswerMode('essay')}
-                aria-pressed={answerMode === 'essay'}
-              >
-                مقالي (اختياري)
-              </button>
-            </div>
-          </div>
-
-          <h2 className="question-prompt">
-            {answerMode === 'mcq' && activeQuestion.mcq.stem
-              ? activeQuestion.mcq.stem
-              : activeQuestion.prompt}
-          </h2>
-
-          <div>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setShowHint((prev) => !prev)}
-            >
-              <IconBulb size={15} />
-              <span>{showHint ? 'إخفاء التلميح' : 'عرض تلميح'}</span>
-            </button>
-            {showHint && (
-              <div className="hint-box" style={{ marginTop: '10px' }}>
-                {activeQuestion.hint}
               </div>
-            )}
-          </div>
 
-          {answerMode === 'essay' ? (
-            <>
-              <div>
-                <label
-                  htmlFor="essay-input"
-                  className="muted-text"
-                  style={{ display: 'block', marginBottom: '6px' }}
-                >
-                  اكتب إجابتك المقالية بصياغتك (يدعم المرادفات وتجاوز الأخطاء الإملائية اليسيرة)
-                </label>
-                <textarea
-                  id="essay-input"
-                  className="essay-textarea"
-                  value={answerText}
-                  onChange={(e) => setAnswerText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                      e.preventDefault();
-                      handleEvaluateEssay();
-                    }
-                  }}
-                  placeholder="اكتب إجابتك هنا..."
+              <div className="exam-setup-group" style={{ maxWidth: '380px' }}>
+                <span className="exam-setup-label">نطاق الوحدات</span>
+                <CustomSelect
+                  fullWidth
+                  ariaLabel="اختيار نطاق وحدات الاختبار"
+                  value={examScope === 'goal' || examScope === 'all' ? examScope : String(examScope)}
+                  onChange={(v) => setExamScope(v === 'goal' || v === 'all' ? v : Number(v))}
+                  options={chapterSelectOptions}
                 />
               </div>
 
-              <div className="composer-footer">
-                <span className="muted-text">عدد الكلمات: {liveWordCount}</span>
+              <div className="exam-setup-group">
+                <span className="exam-setup-label">
+                  عدد الأسئلة (المتاح: {availableExamPool.length} سؤالاً)
+                </span>
+                <div className="exam-count-row">
+                  {EXAM_PRESET_COUNTS.map((cnt) => {
+                    const disabled = cnt > availableExamPool.length;
+                    return (
+                      <button
+                        key={cnt}
+                        type="button"
+                        disabled={disabled}
+                        className={`tab-btn ${clampedExamCount === cnt ? 'active' : ''}`}
+                        onClick={() => setExamCount(cnt)}
+                      >
+                        {cnt} سؤالاً
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    className={`tab-btn ${clampedExamCount === availableExamPool.length ? 'active' : ''}`}
+                    onClick={() => setExamCount(availableExamPool.length)}
+                  >
+                    الكل ({availableExamPool.length})
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, availableExamPool.length)}
+                    value={clampedExamCount}
+                    aria-label="تحديد عدد مخصص للأسئلة"
+                    className="exam-custom-count"
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isNaN(val)) {
+                        setExamCount(Math.max(1, Math.min(availableExamPool.length || 1, val)));
+                      }
+                    }}
+                  />
+                </div>
+              </div>
 
-                <div className="action-btn-group">
-                  {(mode === 'guided' || mode === 'bank') && sessionQueue.length > 1 && (
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => handleGoQuestion(currentIdx - 1)}
-                    >
-                      <IconArrowRight size={16} />
-                      <span>السابق</span>
-                    </button>
-                  )}
+              <div className="composer-footer" style={{ paddingTop: '6px', borderTop: '1px solid var(--border)' }}>
+                <span className="muted-text">
+                  سيُعرض {clampedExamCount} سؤالاً متتالياً دون كشف الإجابات حتى تسليم الاختبار.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={availableExamPool.length === 0}
+                  onClick={() => handleStartBatchExam()}
+                >
+                  <IconClipboardCheck size={17} />
+                  <span>ابدأ الاختبار ({clampedExamCount} سؤالاً)</span>
+                </button>
+              </div>
+            </section>
+          )}
 
+          {batchExam && batchExam.stage === 'running' && (() => {
+            const answeredCount = Object.keys(batchExam.selections).length;
+            const remaining = batchExam.questions.length - answeredCount;
+            return (
+              <div>
+                <div className="exam-sticky-bar">
+                  <div className="exam-sticky-top">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <span className="badge badge-primary">
+                        أجبت على {answeredCount} / {batchExam.questions.length}
+                      </span>
+                      {remaining > 0 ? (
+                        <span className="muted-text" style={{ fontSize: '0.84rem' }}>
+                          متبقّي {remaining}
+                        </span>
+                      ) : (
+                        <span className="badge badge-matched">تمت الإجابة على كل الأسئلة</span>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setBatchExam(null);
+                          scrollToPageTop('smooth');
+                        }}
+                      >
+                        تغيير الإعدادات
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={handleSubmitBatchExam}
+                      >
+                        <IconCheck size={15} />
+                        <span>تسليم وتصحيح الاختبار</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="exam-nav-strip" aria-label="الانتقال السريع بين أسئلة الاختبار">
+                    {batchExam.questions.map((q, idx) => {
+                      const answered = batchExam.selections[q.id] !== undefined;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          className={`exam-nav-dot ${answered ? 'is-answered' : ''}`}
+                          onClick={() =>
+                            document
+                              .getElementById(`exam-q-${q.id}`)
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                          }
+                          aria-label={`الانتقال إلى السؤال ${idx + 1}`}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="exam-sheet-list">
+                  {batchExam.questions.map((q, idx) => {
+                    const items = batchExam.optionsById[q.id] ?? [];
+                    const selectedIdx = batchExam.selections[q.id];
+                    return (
+                      <article key={q.id} id={`exam-q-${q.id}`} className="card question-card">
+                        <div className="question-meta-row">
+                          <div className="question-badges">
+                            <span className="badge badge-primary">
+                              سؤال {idx + 1} من {batchExam.questions.length}
+                            </span>
+                            <span className="badge">الوحدة {q.chapterId}</span>
+                            {selectedIdx !== undefined && (
+                              <span className="badge badge-matched">تم اختيار إجابة</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <h3 className="question-prompt">
+                          {q.mcq.stem || q.prompt}
+                        </h3>
+
+                        <div className="mcq-options" role="radiogroup" aria-label={`خيارات السؤال ${idx + 1}`}>
+                          {items.map((opt, optIdx) => {
+                            const isSelected = selectedIdx === optIdx;
+                            return (
+                              <button
+                                key={optIdx}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                className={`mcq-option ${isSelected ? 'mcq-selected' : ''}`}
+                                onClick={() => handleSelectBatchOption(q.id, optIdx)}
+                              >
+                                <span className="mcq-letter">{ARABIC_LETTERS[optIdx]}</span>
+                                <span className="mcq-text">{opt.text}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <div className="exam-sheet-submit-footer">
+                  <span className="muted-text">
+                    {remaining > 0
+                      ? `متبقّي ${remaining} أسئلة دون إجابة؛ يمكنك إكمالها أو تسليم الاختبار الآن.`
+                      : 'أتممت جميع الأسئلة — اضغط لتصحيح اختبارك بالكامل.'}
+                  </span>
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={handleEvaluateEssay}
-                    disabled={!answerText.trim()}
+                    onClick={handleSubmitBatchExam}
                   >
-                    <span>تقييم الإجابة</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() =>
-                      handleGoQuestion(
-                        mode === 'exam' && examSession
-                          ? examSession.currentIndex + 1
-                          : currentIdx + 1
-                      )
-                    }
-                  >
-                    <span>
-                      {mode === 'exam' &&
-                      examSession &&
-                      examSession.currentIndex + 1 >= examSession.questions.length
-                        ? 'إنهاء الاختبار'
-                        : 'السؤال التالي'}
-                    </span>
-                    <IconArrowLeft size={16} />
+                    <IconCheck size={17} />
+                    <span>تسليم وتصحيح الاختبار ({batchExam.questions.length} سؤالاً)</span>
                   </button>
                 </div>
               </div>
+            );
+          })()}
 
-              {evaluation && renderEssayEvaluation(activeQuestion, evaluation)}
-            </>
-          ) : (
-            <>
-              <div className="mcq-options" role="radiogroup" aria-label="خيارات الإجابة">
-                {shuffledMcq?.items.map((opt, idx) => {
-                  const isSelected = selectedMcqIdx === idx;
-                  let stateClass = '';
-                  if (mcqSubmitted) {
-                    if (opt.isCorrect) stateClass = 'mcq-correct';
-                    else if (isSelected) stateClass = 'mcq-wrong';
-                  } else if (isSelected) {
-                    stateClass = 'mcq-selected';
-                  }
+          {batchExam && batchExam.stage === 'graded' && (() => {
+            const gradedRows = batchExam.questions.map((q, idx) => {
+              const items = batchExam.optionsById[q.id] ?? [];
+              const selectedIdx = batchExam.selections[q.id];
+              const isAnswered = selectedIdx !== undefined;
+              const isCorrect = Boolean(isAnswered && items[selectedIdx]?.isCorrect);
+              return { q, idx, items, selectedIdx, isAnswered, isCorrect };
+            });
 
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      disabled={mcqSubmitted}
-                      className={`mcq-option ${stateClass}`}
-                      onClick={() => setSelectedMcqIdx(idx)}
-                    >
-                      <span className="mcq-letter">{ARABIC_LETTERS[idx]}</span>
-                      <span className="mcq-text">{opt.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            const correctCount = gradedRows.filter((r) => r.isCorrect).length;
+            const wrongQuestions = gradedRows.filter((r) => !r.isCorrect).map((r) => r.q);
+            const scorePct = Math.round((correctCount / Math.max(1, gradedRows.length)) * 100);
+            const weakChapters = Array.from(
+              new Set(wrongQuestions.map((q) => q.chapterId))
+            ).sort((a, b) => a - b);
 
-              <div className="composer-footer">
-                <span className="muted-text">اختر الإجابة الصحيحة من بين الخيارات الثلاث</span>
-                <div className="action-btn-group">
-                  {(mode === 'guided' || mode === 'bank') && sessionQueue.length > 1 && (
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => handleGoQuestion(currentIdx - 1)}
-                    >
-                      <IconArrowRight size={16} />
-                      <span>السابق</span>
-                    </button>
-                  )}
+            const displayedRows =
+              batchExam.reviewFilter === 'wrong'
+                ? gradedRows.filter((r) => !r.isCorrect)
+                : gradedRows;
 
-                  {!mcqSubmitted ? (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleSubmitMcq}
-                      disabled={selectedMcqIdx === null}
-                    >
-                      <span>تحقق من الإجابة</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() =>
-                        handleGoQuestion(
-                          mode === 'exam' && examSession
-                            ? examSession.currentIndex + 1
-                            : currentIdx + 1
-                        )
-                      }
-                    >
-                      <span>
-                        {mode === 'exam' &&
-                        examSession &&
-                        examSession.currentIndex + 1 >= examSession.questions.length
-                          ? 'إنهاء الاختبار'
-                          : 'السؤال التالي'}
-                      </span>
-                      <IconArrowLeft size={16} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {mcqSubmitted && shuffledMcq && selectedMcqIdx !== null && (
-                <div className="eval-panel" aria-live="polite">
-                  <div className="eval-score-header">
+            return (
+              <div>
+                <section className="card exam-results-banner" aria-label="نتيجة الاختبار المصحح">
+                  <div className="section-header" style={{ marginBottom: 0 }}>
                     <div>
-                      <div className="score-pill">
-                        <span className="score-number">
-                          {shuffledMcq.items[selectedMcqIdx].isCorrect ? '100%' : '0%'}
-                        </span>
-                        <span
-                          className={`badge ${
-                            shuffledMcq.items[selectedMcqIdx].isCorrect
-                              ? 'badge-matched'
-                              : 'badge-missing'
-                          }`}
-                        >
-                          {shuffledMcq.items[selectedMcqIdx].isCorrect
-                            ? 'إجابة صحيحة'
-                            : 'إجابة غير دقيقة'}
-                        </span>
-                      </div>
-                      <p className="muted-text" style={{ margin: '6px 0 0' }}>
-                        {activeQuestion.mcq.explanation}
+                      <h2 className="section-title">نتيجة الاختبار المصحّح</h2>
+                      <p className="muted-text" style={{ margin: '4px 0 0' }}>
+                        أجبت إجابة صحيحة عن {correctCount} من أصل {gradedRows.length} سؤالاً.
                       </p>
                     </div>
+                    <div className="score-pill">
+                      <span className="score-number">{scorePct}%</span>
+                      <span
+                        className={`badge ${
+                          scorePct >= 85
+                            ? 'badge-matched'
+                            : scorePct >= 65
+                              ? 'badge-partial'
+                              : 'badge-missing'
+                        }`}
+                      >
+                        {scorePct >= 85 ? 'ممتاز' : scorePct >= 65 ? 'جيد' : 'يحتاج مراجعة'}
+                      </span>
+                    </div>
                   </div>
 
-                  {retryScheduledNotice && (
-                    <div className="retry-notice">
-                      <IconRefresh size={16} />
-                      <span>سيُعاد طرح هذا السؤال تلقائياً بعد سؤالين لتثبيت إجابتك.</span>
+                  {weakChapters.length > 0 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span className="muted-text" style={{ fontSize: '0.86rem' }}>
+                        وحدات للمراجعة من أخطائك:
+                      </span>
+                      {weakChapters.map((chId) => (
+                        <button
+                          key={chId}
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => onOpenStudy(chId)}
+                        >
+                          <IconBook size={13} />
+                          <span>الوحدة {chId}</span>
+                        </button>
+                      ))}
                     </div>
                   )}
 
-                  <div className="model-answer-box">
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: '8px',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <strong>النص المعتمد من المقرر</strong>
-                      {activeQuestion.sourceExcerpt && (
-                        <span className="muted-text">{activeQuestion.sourceExcerpt}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                    <div className="segmented-control">
+                      <button
+                        type="button"
+                        className={`seg-btn ${batchExam.reviewFilter === 'all' ? 'active' : ''}`}
+                        onClick={() =>
+                          setBatchExam((prev) => (prev ? { ...prev, reviewFilter: 'all' } : prev))
+                        }
+                      >
+                        كل الأسئلة ({gradedRows.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`seg-btn ${batchExam.reviewFilter === 'wrong' ? 'active' : ''}`}
+                        onClick={() =>
+                          setBatchExam((prev) => (prev ? { ...prev, reviewFilter: 'wrong' } : prev))
+                        }
+                      >
+                        الأخطاء فقط ({wrongQuestions.length})
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {wrongQuestions.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => handleStartBatchExam(wrongQuestions)}
+                        >
+                          <IconRefresh size={14} />
+                          <span>إعادة اختبار الأخطاء ({wrongQuestions.length})</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => {
+                          setBatchExam(null);
+                          scrollToPageTop('smooth');
+                        }}
+                      >
+                        <span>اختبار جديد</span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                {displayedRows.length === 0 ? (
+                  <div className="card">
+                    <p className="muted-text" style={{ margin: 0 }}>
+                      لا توجد أخطاء في هذا الاختبار — أداء رائع!
+                    </p>
+                  </div>
+                ) : (
+                  <div className="exam-sheet-list">
+                    {displayedRows.map(({ q, idx, items, selectedIdx, isAnswered, isCorrect }) => (
+                      <article key={q.id} className="card question-card">
+                        <div className="question-meta-row">
+                          <div className="question-badges">
+                            <span className="badge badge-primary">سؤال {idx + 1}</span>
+                            <span className="badge">الوحدة {q.chapterId}</span>
+                            <span className={`badge ${isCorrect ? 'badge-matched' : 'badge-missing'}`}>
+                              {isCorrect ? 'إجابة صحيحة' : isAnswered ? 'إجابة غير دقيقة' : 'لم يُجب عنه'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={() => onToggleBookmark(q.id)}
+                            aria-label="حفظ السؤال للمراجعة"
+                            style={{
+                              color: questionProgress[q.id]?.bookmarked ? 'var(--primary)' : undefined,
+                            }}
+                          >
+                            <IconBookmark size={17} filled={Boolean(questionProgress[q.id]?.bookmarked)} />
+                          </button>
+                        </div>
+
+                        <h3 className="question-prompt">{q.mcq.stem || q.prompt}</h3>
+
+                        <div className="mcq-options">
+                          {items.map((opt, optIdx) => {
+                            const isSelected = selectedIdx === optIdx;
+                            const cls = opt.isCorrect
+                              ? 'mcq-correct'
+                              : isSelected
+                                ? 'mcq-wrong'
+                                : '';
+                            return (
+                              <div key={optIdx} className={`mcq-option ${cls}`}>
+                                <span className="mcq-letter">{ARABIC_LETTERS[optIdx]}</span>
+                                <span className="mcq-text">{opt.text}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="question-ref-bar">
+                          <span style={{ lineHeight: 1.6 }}>{q.mcq.explanation}</span>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onOpenStudy(q.chapterId)}
+                          >
+                            <IconBook size={14} />
+                            <span>فتح الوحدة</span>
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Mode: Practice (Curriculum or Past Exams) */}
+      {(mode === 'guided' || mode === 'bank') && (
+        <div key={mode} className="mode-stage">
+          <div className="filters-wrapper">
+            <div className="mobile-filter-toggle">
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowMobileFilters((p) => !p)}
+                aria-expanded={showMobileFilters}
+              >
+                <IconFilter size={15} />
+                <span>{showMobileFilters ? 'إخفاء التصفية' : 'تصفية الأسئلة'}</span>
+              </button>
+              <span className="muted-text" style={{ fontSize: '0.84rem' }}>
+                {filters.chapterId === 'goal'
+                  ? examGoalTitle
+                  : filters.chapterId === 'all'
+                    ? 'كل الوحدات'
+                    : `الوحدة ${filters.chapterId}`}
+                {weakQuestionIds.length > 0 ? ` · للإعادة (${weakQuestionIds.length})` : ''}
+              </span>
+            </div>
+
+            <div className={`practice-filters-grid ${showMobileFilters ? 'open' : ''}`}>
+              <CustomSelect
+                fullWidth
+                labelPrefix="الوحدة"
+                ariaLabel="تصفية حسب الوحدة"
+                value={
+                  filters.chapterId === 'all' || filters.chapterId === 'goal'
+                    ? filters.chapterId
+                    : String(filters.chapterId)
+                }
+                onChange={(val) =>
+                  onChangeFilters({
+                    ...filters,
+                    focusQuestionId: undefined,
+                    chapterId: val === 'all' || val === 'goal' ? val : Number(val),
+                  })
+                }
+                options={chapterSelectOptions}
+              />
+
+              <CustomSelect
+                fullWidth
+                labelPrefix="النوع"
+                ariaLabel="تصفية حسب نوع السؤال"
+                value={filters.category}
+                onChange={(val) =>
+                  onChangeFilters({
+                    ...filters,
+                    focusQuestionId: undefined,
+                    category: val as QuestionCategory | 'all',
+                  })
+                }
+                options={categorySelectOptions}
+              />
+
+              <CustomSelect
+                fullWidth
+                labelPrefix="الحالة"
+                ariaLabel="تصفية حسب الحالة"
+                value={filters.status}
+                onChange={(val) =>
+                  onChangeFilters({
+                    ...filters,
+                    focusQuestionId: undefined,
+                    status: val as PracticeFilters['status'],
+                  })
+                }
+                options={statusSelectOptions}
+              />
+
+              <CustomSelect
+                fullWidth
+                labelPrefix="الأولوية"
+                ariaLabel="تصفية حسب الأولوية في الاختبارات"
+                value={
+                  filters.priorityTier === undefined || filters.priorityTier === 'all'
+                    ? 'all'
+                    : String(filters.priorityTier)
+                }
+                onChange={(v) =>
+                  onChangeFilters({
+                    ...filters,
+                    focusQuestionId: undefined,
+                    priorityTier: v === 'all' ? 'all' : (Number(v) as PriorityTier),
+                  })
+                }
+                options={prioritySelectOptions}
+              />
+
+              {mode === 'bank' && (
+                <CustomSelect
+                  fullWidth
+                  labelPrefix="المصدر"
+                  ariaLabel="تصفية حسب الاختبار السابق"
+                  value={bankSourceFilter}
+                  onChange={(val) => {
+                    setBankSourceFilter(val);
+                    onChangeFilters({
+                      ...filters,
+                      bankSource: val,
+                      focusQuestionId: undefined,
+                    });
+                  }}
+                  options={bankSourceSelectOptions}
+                />
+              )}
+
+              <div className="practice-filter-switches">
+                <button
+                  type="button"
+                  className={`btn btn-sm ${filters.status === 'unanswered' ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    onChangeFilters({
+                      ...filters,
+                      focusQuestionId: undefined,
+                      status: filters.status === 'unanswered' ? 'all' : 'unanswered',
+                    })
+                  }
+                >
+                  <span>غير المحلولة ({unansweredCount})</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`btn btn-sm ${filters.sortByPriority ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    onChangeFilters({
+                      ...filters,
+                      focusQuestionId: undefined,
+                      sortByPriority: !filters.sortByPriority,
+                    })
+                  }
+                >
+                  <IconSort size={14} />
+                  <span>{filters.sortByPriority ? 'مرتّب بالأولوية' : 'ترتيب بالأولوية'}</span>
+                </button>
+
+                {hasActivePracticeFilters && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setBankSourceFilter('all');
+                      onChangeFilters({
+                        chapterId: 'goal',
+                        category: 'all',
+                        status: 'all',
+                        priorityTier: 'all',
+                        sortByPriority: false,
+                        mode,
+                        bankSource: 'all',
+                      });
+                    }}
+                  >
+                    <span>إعادة ضبط</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {!activeQuestion ? (
+            <div className="card">
+              <p className="muted-text" style={{ margin: '0 0 12px' }}>
+                لا توجد أسئلة مطابقة لمعايير التصفية الحالية.
+              </p>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setBankSourceFilter('all');
+                  onChangeFilters({
+                    chapterId: 'all',
+                    category: 'all',
+                    status: 'all',
+                    priorityTier: 'all',
+                    mode,
+                    bankSource: 'all',
+                    focusQuestionId: undefined,
+                  });
+                }}
+              >
+                عرض جميع الأسئلة (١ – ١٢)
+              </button>
+            </div>
+          ) : (
+            <article
+              ref={questionCardRef}
+              key={activeQuestion.id}
+              className="card question-card question-card-enter"
+            >
+              {(() => {
+                const qFreq = getEffectiveFrequency(activeQuestion.id);
+                const tierMeta = PRIORITY_TIER_META[qFreq.priorityTier];
+                const sourcesBadgeText =
+                  activeQuestion.mcq.bankSources && activeQuestion.mcq.bankSources.length > 1
+                    ? activeQuestion.mcq.bankSources.join(' · ')
+                    : activeQuestion.mcq.bankSource;
+                const linkedCurrId = LINKED_ID_BY_BANK_ID[activeQuestion.id];
+                const linkedBankIds = BANK_IDS_BY_LINKED_ID[activeQuestion.id] ?? [];
+                const linkedCurrProg = linkedCurrId ? questionProgress[linkedCurrId] : undefined;
+
+                return (
+                  <>
+                    <div className="question-meta-row">
+                      <div className="question-badges">
+                        <span className="badge badge-primary">
+                          الوحدة {activeQuestion.chapterId}
+                        </span>
+                        <span className={`badge tier-badge-t${qFreq.priorityTier}`}>
+                          {qFreq.priorityTier === 1 && <IconFlame size={12} />}
+                          <span>
+                            {tierMeta.shortLabel}
+                            {qFreq.distinctExams > 0 ? ` · تكرر ${qFreq.distinctExams}×` : ''}
+                          </span>
+                        </span>
+                        <span className="badge">
+                          {CATEGORY_SHORT_LABELS[activeQuestion.category]}
+                        </span>
+                        {activeProg && activeProg.attempts > 0 ? (
+                          <span className="badge badge-matched">
+                            حُلّ مسبقاً ({activeProg.bestScore}%)
+                          </span>
+                        ) : linkedCurrProg && linkedCurrProg.attempts > 0 ? (
+                          <span className="badge badge-accent">
+                            حُلّ في المنهج ({linkedCurrProg.bestScore}%)
+                          </span>
+                        ) : null}
+                        {isDynamicRetryTurn && (
+                          <span className="badge badge-partial">إعادة للمراجعة</span>
+                        )}
+                        <span className="muted-text" style={{ fontSize: '0.84rem' }}>
+                          ({currentIdx + 1} من {sessionQueue.length || filteredQuestions.length})
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => onToggleBookmark(activeQuestion.id)}
+                        aria-label="حفظ السؤال للمراجعة"
+                        title="حفظ السؤال"
+                        style={{
+                          color: activeProg?.bookmarked ? 'var(--primary)' : undefined,
+                        }}
+                      >
+                        <IconBookmark size={17} filled={Boolean(activeProg?.bookmarked)} />
+                      </button>
+                    </div>
+
+                    <div className="mode-switch-row">
+                      <span className="muted-text" style={{ fontSize: '0.86rem' }}>
+                        نمط الإجابة:
+                      </span>
+                      <div className="segmented-control" role="group" aria-label="تبديل نمط السؤال">
+                        <button
+                          type="button"
+                          className={`seg-btn ${answerMode === 'mcq' ? 'active' : ''}`}
+                          onClick={() => handleSwitchAnswerMode('mcq')}
+                          aria-pressed={answerMode === 'mcq'}
+                        >
+                          اختيار من متعدد
+                        </button>
+                        <button
+                          type="button"
+                          className={`seg-btn ${answerMode === 'essay' ? 'active' : ''}`}
+                          onClick={() => handleSwitchAnswerMode('essay')}
+                          aria-pressed={answerMode === 'essay'}
+                        >
+                          مقالي (اختياري)
+                        </button>
+                      </div>
+                    </div>
+
+                    <h2 className="question-prompt">
+                      {answerMode === 'mcq' && activeQuestion.mcq.stem
+                        ? activeQuestion.mcq.stem
+                        : activeQuestion.prompt}
+                    </h2>
+
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setShowHint((prev) => !prev)}
+                      >
+                        <IconBulb size={15} />
+                        <span>{showHint ? 'إخفاء التلميح' : 'عرض تلميح'}</span>
+                      </button>
+                      {showHint && (
+                        <div className="hint-box" style={{ marginTop: '10px' }}>
+                          {activeQuestion.hint}
+                        </div>
                       )}
                     </div>
-                    <p className="model-answer-text">{activeQuestion.modelAnswer}</p>
-                  </div>
-                </div>
-              )}
-            </>
+
+                    {answerMode === 'essay' ? (
+                      <>
+                        <div>
+                          <label
+                            htmlFor="essay-input"
+                            className="muted-text"
+                            style={{ display: 'block', marginBottom: '6px' }}
+                          >
+                            اكتب إجابتك المقالية بصياغتك
+                          </label>
+                          <textarea
+                            id="essay-input"
+                            className="essay-textarea"
+                            value={answerText}
+                            onChange={(e) => setAnswerText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                                e.preventDefault();
+                                handleEvaluateEssay();
+                              }
+                            }}
+                            placeholder="اكتب إجابتك هنا..."
+                          />
+                        </div>
+
+                        <div className="composer-footer">
+                          <span className="muted-text">عدد الكلمات: {liveWordCount}</span>
+
+                          <div className="action-btn-group">
+                            {sessionQueue.length > 1 && (
+                              <button
+                                type="button"
+                                className="btn"
+                                onClick={() => handleGoQuestion(currentIdx - 1)}
+                              >
+                                <IconArrowRight size={16} />
+                                <span>السابق</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              onClick={handleEvaluateEssay}
+                              disabled={!answerText.trim()}
+                            >
+                              <span>تقييم الإجابة</span>
+                            </button>
+
+                            {sessionQueue.length > 1 && (
+                              <button
+                                type="button"
+                                className="btn"
+                                onClick={() => handleGoQuestion(currentIdx + 1)}
+                              >
+                                <span>التالي</span>
+                                <IconArrowLeft size={16} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {evaluation && renderEssayEvaluation(activeQuestion, evaluation)}
+                      </>
+                    ) : (
+                      <>
+                        <div className="mcq-options" role="radiogroup" aria-label="خيارات الإجابة">
+                          {activeMcqItems.map((opt, idx) => {
+                            const isSelected = selectedMcqIdx === idx;
+                            let stateClass = '';
+                            if (mcqSubmitted) {
+                              if (opt.isCorrect) stateClass = 'mcq-correct';
+                              else if (isSelected) stateClass = 'mcq-wrong';
+                            } else if (isSelected) {
+                              stateClass = 'mcq-selected';
+                            }
+
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                disabled={mcqSubmitted}
+                                className={`mcq-option ${stateClass}`}
+                                onClick={() => setSelectedMcqIdx(idx)}
+                              >
+                                <span className="mcq-letter">{ARABIC_LETTERS[idx]}</span>
+                                <span className="mcq-text">{opt.text}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="composer-footer">
+                          <span className="muted-text">اختر الإجابة الصحيحة من بين الخيارات</span>
+                          <div className="action-btn-group">
+                            {sessionQueue.length > 1 && (
+                              <button
+                                type="button"
+                                className="btn"
+                                onClick={() => handleGoQuestion(currentIdx - 1)}
+                              >
+                                <IconArrowRight size={16} />
+                                <span>السابق</span>
+                              </button>
+                            )}
+
+                            {!mcqSubmitted ? (
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                onClick={handleSubmitMcq}
+                                disabled={selectedMcqIdx === null}
+                              >
+                                <span>تحقق من الإجابة</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                onClick={() => handleGoQuestion(currentIdx + 1)}
+                              >
+                                <span>السؤال التالي</span>
+                                <IconArrowLeft size={16} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {mcqSubmitted && selectedMcqIdx !== null && activeMcqItems[selectedMcqIdx] && (
+                          <div className="eval-panel" aria-live="polite">
+                            <div className="eval-score-header">
+                              <div>
+                                <div className="score-pill">
+                                  <span className="score-number">
+                                    {activeMcqItems[selectedMcqIdx].isCorrect ? '100%' : '0%'}
+                                  </span>
+                                  <span
+                                    className={`badge ${
+                                      activeMcqItems[selectedMcqIdx].isCorrect
+                                        ? 'badge-matched'
+                                        : 'badge-missing'
+                                    }`}
+                                  >
+                                    {activeMcqItems[selectedMcqIdx].isCorrect
+                                      ? 'إجابة صحيحة'
+                                      : 'إجابة غير دقيقة'}
+                                  </span>
+                                </div>
+                                <p className="muted-text" style={{ margin: '6px 0 0' }}>
+                                  {activeQuestion.mcq.explanation}
+                                </p>
+                              </div>
+                            </div>
+
+                            {retryScheduledNotice && (
+                              <div className="retry-notice">
+                                <IconRefresh size={16} />
+                                <span>سيُعاد طرح هذا السؤال تلقائياً بعد سؤالين لتثبيت إجابتك.</span>
+                              </div>
+                            )}
+
+                            <div className="model-answer-box">
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  gap: '8px',
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <strong>النص المعتمد من المقرر</strong>
+                                {activeQuestion.sourceExcerpt && (
+                                  <span className="muted-text">{activeQuestion.sourceExcerpt}</span>
+                                )}
+                              </div>
+                              <p className="model-answer-text">{activeQuestion.modelAnswer}</p>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {/* Subtle Source & Cross-Link Reference Bar */}
+                    <div className="question-ref-bar">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span className="muted-text">{activeQuestion.pageRef}</span>
+                        {sourcesBadgeText && (
+                          <span className="exam-mini-chip">{sourcesBadgeText}</span>
+                        )}
+                        {qFreq.examCodes.slice(0, 4).map((code) => (
+                          <span key={code} className="exam-mini-chip">
+                            {EXAM_SOURCE_BY_CODE[code].shortLabel}
+                          </span>
+                        ))}
+                        {qFreq.examCodes.length > 4 && (
+                          <span className="exam-mini-chip">+{qFreq.examCodes.length - 4}</span>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => onOpenStudy(activeQuestion.chapterId)}
+                        >
+                          <IconBook size={14} />
+                          <span>تحقق في المادة العلمية</span>
+                        </button>
+
+                        {linkedCurrId && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => {
+                              onChangeFilters({
+                                ...filters,
+                                chapterId: activeQuestion.chapterId,
+                                status: 'all',
+                                priorityTier: 'all',
+                                mode: 'guided',
+                                focusQuestionId: linkedCurrId,
+                              });
+                              scrollQuestionCardIfClipped();
+                            }}
+                          >
+                            <IconLink size={14} />
+                            <span>سؤال المنهج المرتبط</span>
+                          </button>
+                        )}
+
+                        {mode === 'guided' && linkedBankIds.length > 0 && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => {
+                              onChangeFilters({
+                                ...filters,
+                                chapterId: 'all',
+                                status: 'all',
+                                priorityTier: 'all',
+                                mode: 'bank',
+                                bankSource: 'all',
+                                focusQuestionId: linkedBankIds[0],
+                              });
+                              scrollQuestionCardIfClipped();
+                            }}
+                          >
+                            <IconLink size={14} />
+                            <span>أسئلة الاختبارات المرتبطة ({linkedBankIds.length})</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+            </article>
           )}
-        </article>
+        </div>
       )}
     </div>
   );

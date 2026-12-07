@@ -41,8 +41,8 @@ export const HighlightedStudyText: React.FC<HighlightedStudyTextProps> = ({
             type="button"
             className={`exam-hl exam-hl-t${c.priorityTier} ${isSelected ? 'is-selected' : ''}`}
             onClick={() => onSelectConcept(c)}
-            title={`${meta.shortLabel} — تكرر في ${c.distinctExams} من ٨ نماذج اختبارات (${c.totalOccurrences}×) · اضغط للانتقال للسؤال`}
-            aria-label={`${span.text} (${meta.shortLabel}، ورد ${c.distinctExams} مرات بالاختبارات السابقة)`}
+            title={`${meta.shortLabel} — تكرر ${c.distinctExams} مرات في الاختبارات السابقة · اضغط للانتقال للسؤال`}
+            aria-label={`${span.text} (${meta.shortLabel}، تكرر ${c.distinctExams} مرات بالاختبارات السابقة)`}
           >
             <mark className="exam-hl-mark">{span.text}</mark>
             <span className="exam-hl-count" aria-hidden="true">

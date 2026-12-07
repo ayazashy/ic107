@@ -573,10 +573,10 @@ export function useStudentProfile() {
       } else {
         nextGuidance = {
           type: 'exam',
-          title: `اختبر جاهزيتك لـ ${profile.student.examGoalTitle}`,
+          title: `اختبر جاهزيتك في ${profile.student.examGoalTitle}`,
           description:
-            'أتممت دراسة جميع وحدات اختبارك؛ جرّب الآن اختباراً شاملاً من ١٠ أسئلة (اختيار من متعدد مع خيار المقالي).',
-          ctaLabel: 'ابدأ الاختبار الشامل',
+            'أتممت دراسة جميع وحدات خطتك؛ جرّب الآن محاكاة اختبار متكاملة وصحّح إجاباتك دفعة واحدة.',
+          ctaLabel: 'بدء محاكاة اختبار',
         };
       }
     }
