@@ -36,7 +36,7 @@ export const Footer: React.FC<FooterProps> = ({ onStartPractice }) => {
     const url = window.location.origin + window.location.pathname;
     const shareData = {
       title: 'أخلاقيات المهنة — سلم ١٠٧',
-      text: 'منصة دراسة وتدريب مقالي واختيار من متعدد لمقرر أخلاقيات المهنة (سلم ١٠٧)',
+      text: 'منصة دراسة وتدريب بالاختيار من متعدد والمقالي لمقرر أخلاقيات المهنة (سلم ١٠٧)',
       url,
     };
 
@@ -137,7 +137,7 @@ export const Footer: React.FC<FooterProps> = ({ onStartPractice }) => {
             className="site-footer-link"
             onClick={onStartPractice}
           >
-            التدريب المقالي
+            التدريب والاختبار
           </button>
           <span className="site-footer-copy" dir="ltr">
             © 2026

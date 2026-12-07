@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
   const navItems: { id: AppView; label: string; mobileLabel: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'الرئيسية', mobileLabel: 'الرئيسية', icon: <IconHome size={18} /> },
     { id: 'study', label: 'المادة العلمية', mobileLabel: 'المادة', icon: <IconBook size={18} /> },
-    { id: 'practice', label: 'التدريب المقالي', mobileLabel: 'التدريب', icon: <IconPen size={18} /> },
+    { id: 'practice', label: 'التدريب والاختبار', mobileLabel: 'التدريب', icon: <IconPen size={18} /> },
     { id: 'profile', label: 'ملف الطالب', mobileLabel: 'ملفي', icon: <IconUser size={18} /> },
   ];
 

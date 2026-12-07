@@ -130,7 +130,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onMarkSelfVerified,
 }) => {
   const [mode, setMode] = useState<PracticeMode>('guided');
-  const [answerMode, setAnswerMode] = useState<QuestionAnswerMode>('essay');
+  const [answerMode, setAnswerMode] = useState<QuestionAnswerMode>('mcq');
   const [sessionQueue, setSessionQueue] = useState<string[]>([]);
   const [retryInjectedAt, setRetryInjectedAt] = useState<Record<number, boolean>>({});
   const [retryScheduledNotice, setRetryScheduledNotice] = useState(false);
@@ -188,7 +188,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     } else {
       setCurrentIdx(0);
     }
-    setAnswerMode('essay');
+    setAnswerMode('mcq');
     setAnswerText('');
     setSelectedMcqIdx(null);
     setMcqSubmitted(false);
@@ -257,7 +257,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const handleStartExam = () => {
     const qs = pickExamQuestions(filters.chapterId, examGoalChapters, 10);
     setMode('exam');
-    setAnswerMode('essay');
+    setAnswerMode('mcq');
     setExamSession({
       questions: qs,
       currentIndex: 0,
@@ -372,7 +372,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       const nextQ = examSession.questions[nextIdx];
       const prevRes = examSession.results[nextQ.id];
       setExamSession({ ...examSession, currentIndex: nextIdx });
-      setAnswerMode(prevRes?.mode ?? 'essay');
+      setAnswerMode(prevRes?.mode ?? 'mcq');
       setAnswerText(examSession.answers[nextQ.id] ?? '');
       setEvaluation(prevRes?.evalRes ?? null);
       setSelectedMcqIdx(prevRes?.selectedMcq ?? null);
@@ -385,7 +385,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     if (sessionQueue.length === 0) return;
     const bounded = (nextIdx + sessionQueue.length) % sessionQueue.length;
     setCurrentIdx(bounded);
-    setAnswerMode('essay');
+    setAnswerMode('mcq');
     setAnswerText('');
     setSelectedMcqIdx(null);
     setMcqSubmitted(false);
@@ -827,19 +827,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             <div className="segmented-control" role="group" aria-label="تبديل نمط السؤال">
               <button
                 type="button"
-                className={`seg-btn ${answerMode === 'essay' ? 'active' : ''}`}
-                onClick={() => handleSwitchAnswerMode('essay')}
-                aria-pressed={answerMode === 'essay'}
-              >
-                مقالي
-              </button>
-              <button
-                type="button"
                 className={`seg-btn ${answerMode === 'mcq' ? 'active' : ''}`}
                 onClick={() => handleSwitchAnswerMode('mcq')}
                 aria-pressed={answerMode === 'mcq'}
               >
                 اختيار من متعدد
+              </button>
+              <button
+                type="button"
+                className={`seg-btn ${answerMode === 'essay' ? 'active' : ''}`}
+                onClick={() => handleSwitchAnswerMode('essay')}
+                aria-pressed={answerMode === 'essay'}
+              >
+                مقالي (اختياري)
               </button>
             </div>
           </div>

@@ -164,7 +164,7 @@ function loadProfile(): StudentProfileState {
             ? p.needsRetry
             : attempts > 0 && !mastered && bestScore < 75,
         retryCount: typeof p.retryCount === 'number' ? p.retryCount : 0,
-        lastMode: p.lastMode === 'mcq' ? 'mcq' : 'essay',
+        lastMode: p.lastMode === 'essay' ? 'essay' : 'mcq',
       };
     }
 
@@ -172,7 +172,7 @@ function loadProfile(): StudentProfileState {
       questionId: att.questionId,
       chapterId: att.chapterId,
       score: att.score,
-      mode: att.mode === 'mcq' ? 'mcq' : 'essay',
+      mode: att.mode === 'essay' ? 'essay' : 'mcq',
       timestamp: att.timestamp,
     }));
 
@@ -229,7 +229,7 @@ export function useStudentProfile() {
       chapterId: number,
       score: number,
       answer: string,
-      mode: QuestionAnswerMode = 'essay'
+      mode: QuestionAnswerMode = 'mcq'
     ) => {
       const now = new Date().toISOString();
       const todayKey = getLocalDateKey();
@@ -304,7 +304,7 @@ export function useStudentProfile() {
             failedFirstAttempt: false,
             needsRetry: false,
             retryCount: 0,
-            lastMode: 'essay',
+            lastMode: 'mcq',
           };
       return {
         ...prev,
@@ -518,7 +518,7 @@ export function useStudentProfile() {
           type: 'study',
           title: `اقرأ ${chData.numberLabel}: ${chData.title}`,
           description:
-            'ابدأ بقراءة الملخص المنظم والأدلة الشرعية لهذه الوحدة قبل الانتقال للتدريب المقالي.',
+            'ابدأ بقراءة الملخص المنظم والأدلة الشرعية لهذه الوحدة قبل الانتقال للتدريب.',
           ctaLabel: `افتح ${chData.numberLabel}`,
           targetChapterId: chData.id,
         };
@@ -529,7 +529,7 @@ export function useStudentProfile() {
           type: 'practice',
           title: `تدرّب على ${chData.numberLabel}: ${chData.title}`,
           description: `تبقّى لك ${remaining} سؤالاً لم تُجب عنها في هذه الوحدة ضمن خطة ${profile.student.examGoalTitle}.`,
-          ctaLabel: 'متابعة التدريب المقالي',
+          ctaLabel: 'متابعة التدريب',
           targetChapterId: chData.id,
         };
       } else if (unreadChapter) {
@@ -546,7 +546,7 @@ export function useStudentProfile() {
           type: 'exam',
           title: `اختبر جاهزيتك لـ ${profile.student.examGoalTitle}`,
           description:
-            'أتممت دراسة جميع وحدات اختبارك؛ جرّب الآن اختباراً شاملاً من ١٠ أسئلة مقالية أو اختيار من متعدد.',
+            'أتممت دراسة جميع وحدات اختبارك؛ جرّب الآن اختباراً شاملاً من ١٠ أسئلة (اختيار من متعدد مع خيار المقالي).',
           ctaLabel: 'ابدأ الاختبار الشامل',
         };
       }
