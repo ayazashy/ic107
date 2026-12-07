@@ -88,22 +88,24 @@ describe('Arabic Essay Grading Engine', () => {
       if (idkRes.score > 15) {
         failures.push(`${q.id}: idk scored ${idkRes.score}`);
       }
-      if (!q.mcq || q.mcq.options.length !== 4) {
-        failures.push(`${q.id}: missing 4 MCQ options`);
+      if (!q.mcq || q.mcq.options.length !== 3) {
+        failures.push(`${q.id}: expected 3 MCQ options`);
       } else {
         const unique = new Set(q.mcq.options.map((o) => o.trim()));
-        if (unique.size !== 4) {
+        if (unique.size !== 3) {
           failures.push(`${q.id}: duplicate MCQ options`);
         }
-        if (q.mcq.correctIndex < 0 || q.mcq.correctIndex > 3) {
+        if (q.mcq.correctIndex < 0 || q.mcq.correctIndex > 2) {
           failures.push(`${q.id}: invalid MCQ correctIndex`);
         }
         if (!q.mcq.explanation?.trim()) {
           failures.push(`${q.id}: missing MCQ explanation`);
         }
-        for (const opt of q.mcq.options) {
-          if (lazyPhrases.some((bad) => opt.includes(bad))) {
-            failures.push(`${q.id}: lazy MCQ option "${opt}"`);
+        if (!q.mcq.bankSource) {
+          for (const opt of q.mcq.options) {
+            if (lazyPhrases.some((bad) => opt.includes(bad))) {
+              failures.push(`${q.id}: lazy MCQ option "${opt}"`);
+            }
           }
         }
       }

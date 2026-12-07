@@ -6,6 +6,7 @@ import {
   CATEGORY_SHORT_LABELS,
   IMPORTANCE_LABELS,
 } from '../data/questions';
+import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
 import {
   EXAM_SOURCE_BY_CODE,
   PRIORITY_TIER_META,
@@ -56,7 +57,46 @@ interface PracticeViewProps {
   onMarkSelfVerified: (questionId: string) => void;
 }
 
-type PracticeMode = 'guided' | 'exam';
+type PracticeMode = 'guided' | 'bank' | 'exam';
+
+const BANK_ADAPTED_QUESTIONS: CompleteQuestion[] = BANK_EXAM_QUESTIONS.map((b) => {
+  const linked = b.linkedQuestionId
+    ? ALL_QUESTIONS.find((q) => q.id === b.linkedQuestionId)
+    : undefined;
+  return {
+    id: b.id,
+    chapterId: b.chapterId,
+    sectionTitle: b.bankSource,
+    pageRef: linked?.pageRef ?? `الوحدة ${b.chapterId}`,
+    category: linked?.category ?? 'definition',
+    importance: linked?.importance ?? 'high',
+    prompt: b.stem,
+    hint: linked?.hint ?? b.explanation,
+    modelAnswer: linked?.modelAnswer ?? b.options[b.correctIndex],
+    sourceExcerpt: `${b.bankSource}${linked?.sourceExcerpt ? ` — ${linked.sourceExcerpt}` : ''}`,
+    rubric: linked?.rubric ?? {
+      points: [
+        {
+          id: 'p1',
+          label: b.options[b.correctIndex],
+          weight: 100,
+          concepts: [{ terms: [b.options[b.correctIndex]] }],
+        },
+      ],
+    },
+    mcq: {
+      stem: b.stem,
+      options: b.options,
+      correctIndex: b.correctIndex,
+      explanation: b.explanation,
+      bankSource: b.bankSource,
+    },
+  };
+});
+
+const LINKED_ID_BY_BANK_ID: Record<string, string> = Object.fromEntries(
+  BANK_EXAM_QUESTIONS.filter((b) => b.linkedQuestionId).map((b) => [b.id, b.linkedQuestionId!])
+);
 
 interface ExamSessionState {
   questions: CompleteQuestion[];
@@ -66,7 +106,7 @@ interface ExamSessionState {
   finished: boolean;
 }
 
-const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'] as const;
+const ARABIC_LETTERS = ['أ', 'ب', 'ج'] as const;
 
 function shuffleMcqOptions(question: CompleteQuestion, seed: number): {
   items: { text: string; isCorrect: boolean }[];
@@ -75,6 +115,10 @@ function shuffleMcqOptions(question: CompleteQuestion, seed: number): {
     text,
     isCorrect: idx === question.mcq.correctIndex,
   }));
+  // Preserve exact bank order (أ، ب، ج) for verbatim past-exam bank questions
+  if (question.mcq.bankSource) {
+    return { items: indexed };
+  }
   let h = seed;
   for (let i = 0; i < question.id.length; i++) {
     h = (h * 31 + question.id.charCodeAt(i)) % 100000;
@@ -130,6 +174,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onMarkSelfVerified,
 }) => {
   const [mode, setMode] = useState<PracticeMode>('guided');
+  const [bankSourceFilter, setBankSourceFilter] = useState<string>('all');
   const [answerMode, setAnswerMode] = useState<QuestionAnswerMode>('mcq');
   const [sessionQueue, setSessionQueue] = useState<string[]>([]);
   const [retryInjectedAt, setRetryInjectedAt] = useState<Record<number, boolean>>({});
@@ -146,12 +191,17 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const filteredQuestions = useMemo(() => {
     const weakSet = new Set(weakQuestionIds);
     const goalSet = new Set(examGoalChapters);
-    const list = ALL_QUESTIONS.filter((q) => {
+    const sourcePool = mode === 'bank' ? BANK_ADAPTED_QUESTIONS : ALL_QUESTIONS;
+    const list = sourcePool.filter((q) => {
+      if (mode === 'bank' && bankSourceFilter !== 'all' && q.mcq.bankSource !== bankSourceFilter) {
+        return false;
+      }
       if (filters.chapterId === 'goal' && !goalSet.has(q.chapterId)) return false;
       if (typeof filters.chapterId === 'number' && q.chapterId !== filters.chapterId) return false;
       if (filters.category !== 'all' && q.category !== filters.category) return false;
       const tierFilter = filters.priorityTier ?? 'all';
-      if (tierFilter !== 'all' && getQuestionFrequency(q.id).priorityTier !== tierFilter) {
+      const freqKey = LINKED_ID_BY_BANK_ID[q.id] ?? q.id;
+      if (tierFilter !== 'all' && getQuestionFrequency(freqKey).priorityTier !== tierFilter) {
         return false;
       }
       const prog = questionProgress[q.id];
@@ -162,8 +212,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     });
     if (filters.sortByPriority) {
       return [...list].sort((a, b) => {
-        const fa = getQuestionFrequency(a.id);
-        const fb = getQuestionFrequency(b.id);
+        const fa = getQuestionFrequency(LINKED_ID_BY_BANK_ID[a.id] ?? a.id);
+        const fb = getQuestionFrequency(LINKED_ID_BY_BANK_ID[b.id] ?? b.id);
         if (fa.priorityTier !== fb.priorityTier) return fa.priorityTier - fb.priorityTier;
         if (fb.distinctExams !== fa.distinctExams) return fb.distinctExams - fa.distinctExams;
         if (fb.totalOccurrences !== fa.totalOccurrences) return fb.totalOccurrences - fa.totalOccurrences;
@@ -171,11 +221,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       });
     }
     return list;
-  }, [filters, examGoalChapters, questionProgress, weakQuestionIds]);
+  }, [filters, mode, bankSourceFilter, examGoalChapters, questionProgress, weakQuestionIds]);
 
-  const filterSignature = `${filters.chapterId}|${filters.category}|${filters.status}|${filters.priorityTier ?? 'all'}|${filters.sortByPriority ? '1' : '0'}|${filters.focusQuestionId ?? ''}`;
+  const filterSignature = `${mode}|${bankSourceFilter}|${filters.chapterId}|${filters.category}|${filters.status}|${filters.priorityTier ?? 'all'}|${filters.sortByPriority ? '1' : '0'}|${filters.focusQuestionId ?? ''}`;
 
-  // Rebuild guided session queue when filters change
+  // Rebuild guided/bank session queue when filters change
   useEffect(() => {
     const ids = filteredQuestions.map((q) => q.id);
     setSessionQueue(ids);
@@ -183,6 +233,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setRetryScheduledNotice(false);
 
     if (filters.focusQuestionId) {
+      if (mode === 'bank') {
+        setMode('guided');
+      }
       const idx = ids.indexOf(filters.focusQuestionId);
       setCurrentIdx(idx >= 0 ? idx : 0);
     } else {
@@ -201,12 +254,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       return examSession.questions[examSession.currentIndex];
     }
     const qId = sessionQueue[currentIdx];
-    return ALL_QUESTIONS.find((q) => q.id === qId) ?? filteredQuestions[0];
+    const pool = mode === 'bank' ? BANK_ADAPTED_QUESTIONS : ALL_QUESTIONS;
+    return pool.find((q) => q.id === qId) ?? filteredQuestions[0];
   }, [mode, examSession, sessionQueue, currentIdx, filteredQuestions]);
 
   const activeProg = activeQuestion ? questionProgress[activeQuestion.id] : undefined;
   const isDynamicRetryTurn =
-    mode === 'guided' &&
+    (mode === 'guided' || mode === 'bank') &&
     Boolean(retryInjectedAt[currentIdx] || (activeProg?.needsRetry && filters.status === 'weak'));
 
   const shuffledMcq = useMemo(() => {
@@ -216,7 +270,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   }, [activeQuestion, activeProg?.attempts, currentIdx]);
 
   const scheduleDynamicRetry = (qId: string) => {
-    if (mode !== 'guided') return;
+    if (mode !== 'guided' && mode !== 'bank') return;
     setRetryScheduledNotice(true);
     setSessionQueue((prev) => {
       const insertAt = Math.min(prev.length, currentIdx + 3);
@@ -295,7 +349,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       });
     }
 
-    if (res.score < 75 && mode === 'guided') {
+    if (res.score < 75 && (mode === 'guided' || mode === 'bank')) {
       scheduleDynamicRetry(activeQuestion.id);
     } else {
       setRetryScheduledNotice(false);
@@ -337,7 +391,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       });
     }
 
-    if (!chosen.isCorrect && mode === 'guided') {
+    if (!chosen.isCorrect && (mode === 'guided' || mode === 'bank')) {
       scheduleDynamicRetry(activeQuestion.id);
     } else {
       setRetryScheduledNotice(false);
@@ -601,7 +655,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               setMcqSubmitted(false);
             }}
           >
-            تدريب موجّه
+            تدريب موجّه ({ALL_QUESTIONS.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${mode === 'bank' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('bank');
+              setExamSession(null);
+              setEvaluation(null);
+              setMcqSubmitted(false);
+            }}
+          >
+            بنك الاختبارات الحرفي ({BANK_EXAM_QUESTIONS.length})
           </button>
           <button
             type="button"
@@ -613,7 +679,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         </div>
       </div>
 
-      {mode === 'guided' && (
+      {(mode === 'guided' || mode === 'bank') && (
         <div className="filters-wrapper">
           <div className="mobile-filter-toggle">
             <button
@@ -715,6 +781,21 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <option value={4}>تكميلي للمنهج (Tier 4)</option>
             </select>
 
+            {mode === 'bank' && (
+              <select
+                className="select-input"
+                aria-label="تصفية حسب نموذج الاختبار"
+                value={bankSourceFilter}
+                onChange={(e) => setBankSourceFilter(e.target.value)}
+              >
+                <option value="all">جميع النماذج ({BANK_EXAM_QUESTIONS.length})</option>
+                <option value="نهائي ف٣ ١٤٤٤هـ">نهائي ف٣ ١٤٤٤هـ</option>
+                <option value="نهائي ف٢ ١٤٤٤هـ">نهائي ف٢ ١٤٤٤هـ</option>
+                <option value="تجميعات سلم ١٠٧">تجميعات سلم ١٠٧</option>
+                <option value="تجميعات ٢٠٢٠م">تجميعات ٢٠٢٠م</option>
+              </select>
+            )}
+
             <button
               type="button"
               className={`btn btn-sm ${filters.sortByPriority ? 'btn-primary' : ''}`}
@@ -757,7 +838,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       ) : (
         <article className="card question-card">
           {(() => {
-            const qFreq = getQuestionFrequency(activeQuestion.id);
+            const qFreq = getQuestionFrequency(
+              LINKED_ID_BY_BANK_ID[activeQuestion.id] ?? activeQuestion.id
+            );
             const tierMeta = PRIORITY_TIER_META[qFreq.priorityTier];
             return (
               <>
@@ -774,6 +857,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       </span>
                     </span>
                     <span className="badge">{CATEGORY_SHORT_LABELS[activeQuestion.category]}</span>
+                    {activeQuestion.mcq.bankSource && (
+                      <span className="badge badge-matched">
+                        نص البنك الحرفي · {activeQuestion.mcq.bankSource}
+                      </span>
+                    )}
                     <span className="badge badge-accent">
                       {IMPORTANCE_LABELS[activeQuestion.importance]}
                     </span>
@@ -783,11 +871,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                         إعادة تلقائية — لم يُتقن في المحاولة الأولى
                       </span>
                     )}
-                    {mode === 'guided' && (
+                    {mode === 'guided' || mode === 'bank' ? (
                       <span className="muted-text">
                         ({currentIdx + 1} / {sessionQueue.length || filteredQuestions.length})
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
                   <button
@@ -895,7 +983,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 <span className="muted-text">عدد الكلمات: {liveWordCount}</span>
 
                 <div className="action-btn-group">
-                  {mode === 'guided' && sessionQueue.length > 1 && (
+                  {(mode === 'guided' || mode === 'bank') && sessionQueue.length > 1 && (
                     <button
                       type="button"
                       className="btn"
@@ -971,9 +1059,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               </div>
 
               <div className="composer-footer">
-                <span className="muted-text">اختر أدق إجابة علمية من الخيارات الأربعة</span>
+                <span className="muted-text">اختر الإجابة الصحيحة من بين الخيارات الثلاث</span>
                 <div className="action-btn-group">
-                  {mode === 'guided' && sessionQueue.length > 1 && (
+                  {(mode === 'guided' || mode === 'bank') && sessionQueue.length > 1 && (
                     <button
                       type="button"
                       className="btn"

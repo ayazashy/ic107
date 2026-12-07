@@ -13,11 +13,14 @@ import { CH11_QUESTIONS } from './ch11';
 import { CH12_QUESTIONS } from './ch12';
 import { MCQ_1_3 } from './mcq1_3';
 import { MCQ_4_5 } from './mcq4_5';
+import { VERBATIM_BANK_MCQ_MAP } from './bankQuestions';
 
 const MCQ_1_5_MAP = { ...MCQ_1_3, ...MCQ_4_5 };
 
 function attachMcq(q: EssayQuestion): CompleteQuestion {
-  const mcq = q.mcq ?? MCQ_1_5_MAP[q.id];
+  const bankMcq = VERBATIM_BANK_MCQ_MAP[q.id];
+  const baseMcq = q.mcq ?? MCQ_1_5_MAP[q.id];
+  const mcq = bankMcq ?? baseMcq;
   if (!mcq) {
     throw new Error(`Missing challenging MCQ data for question ${q.id}`);
   }

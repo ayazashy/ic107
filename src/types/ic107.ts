@@ -36,9 +36,11 @@ export interface QuestionRubric {
 export interface McqData {
   /** Optional tailored stem when MCQ phrasing sharpens the challenge */
   stem?: string;
-  options: [string, string, string, string];
-  correctIndex: 0 | 1 | 2 | 3;
+  options: [string, string, string];
+  correctIndex: 0 | 1 | 2;
   explanation: string;
+  /** Exact past-exam bank source label when stem & 3 options are verbatim from banks */
+  bankSource?: string;
 }
 
 export interface EssayQuestion {

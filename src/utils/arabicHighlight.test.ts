@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../data/chapters';
 import { ALL_QUESTIONS } from '../data/questions';
+import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
 import {
   CHAPTER_PRIORITY_STATS,
   EXAM_CONCEPT_HIGHLIGHTS,
@@ -64,6 +65,16 @@ describe('Exam Concept Highlighter & Priority Data', () => {
     for (const concept of EXAM_CONCEPT_HIGHLIGHTS) {
       expect(qIds.has(concept.questionId)).toBe(true);
       expect(concept.patterns.length).toBeGreaterThanOrEqual(1);
+    }
+
+    expect(BANK_EXAM_QUESTIONS.length).toBeGreaterThanOrEqual(90);
+    for (const b of BANK_EXAM_QUESTIONS) {
+      expect(b.options.length).toBe(3);
+      expect(new Set(b.options).size).toBe(3);
+      expect(b.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(b.correctIndex).toBeLessThanOrEqual(2);
+      expect(b.chapterId).toBeGreaterThanOrEqual(1);
+      expect(b.chapterId).toBeLessThanOrEqual(12);
     }
   });
 });
