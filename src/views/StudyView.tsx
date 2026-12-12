@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAPTERS } from '../data/chapters';
 import { ALL_QUESTIONS } from '../data/questions';
 import {
@@ -13,9 +13,13 @@ import { StudyBlock } from '../types/ic107';
 import { HighlightedStudyText } from '../components/HighlightedStudyText';
 import {
   IconArrowLeft,
+  IconArrowRight,
   IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
   IconClose,
   IconFlame,
+  IconGrid,
   IconHighlighter,
   IconLink,
   IconPen,
@@ -55,12 +59,97 @@ export const StudyView: React.FC<StudyViewProps> = ({
     sectionId: string;
     concept: ExamConceptHighlight;
   } | null>(null);
+  const [showAllChaptersGrid, setShowAllChaptersGrid] = useState(false);
+  const [canScrollStart, setCanScrollStart] = useState(false);
+  const [canScrollEnd, setCanScrollEnd] = useState(false);
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
   const goalSet = new Set(examGoalChapters);
 
   const chapter = useMemo(
     () => CHAPTERS.find((c) => c.id === selectedChapterId) ?? CHAPTERS[0],
     [selectedChapterId]
   );
+
+  const prevChapter = useMemo(
+    () => CHAPTERS.find((c) => c.id === chapter.id - 1) ?? null,
+    [chapter.id]
+  );
+  const nextChapter = useMemo(
+    () => CHAPTERS.find((c) => c.id === chapter.id + 1) ?? null,
+    [chapter.id]
+  );
+
+  const updateRailScrollState = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const scrolled = Math.abs(el.scrollLeft);
+    setCanScrollStart(scrolled > 6);
+    setCanScrollEnd(maxScroll - scrolled > 6);
+  }, []);
+
+  useEffect(() => {
+    const el = railRef.current;
+    if (!el) return;
+
+    updateRailScrollState();
+    const onScroll = () => updateRailScrollState();
+    const onResize = () => updateRailScrollState();
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (maxScroll <= 0) return;
+      const scrolled = Math.abs(el.scrollLeft);
+      const canMoveForward = e.deltaY > 0 && maxScroll - scrolled > 2;
+      const canMoveBackward = e.deltaY < 0 && scrolled > 2;
+      if (!canMoveForward && !canMoveBackward) return;
+      e.preventDefault();
+      el.scrollLeft -= e.deltaY;
+    };
+
+    el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [updateRailScrollState]);
+
+  useEffect(() => {
+    setSearchQuery('');
+    setSelectedConcept(null);
+    const raf = window.requestAnimationFrame(() => {
+      activeTabRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+      updateRailScrollState();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [chapter.id, updateRailScrollState]);
+
+  const scrollRailBy = (direction: 'start' | 'end') => {
+    const el = railRef.current;
+    if (!el) return;
+    const step = Math.max(220, Math.round(el.clientWidth * 0.68));
+    el.scrollBy({
+      left: direction === 'end' ? -step : step,
+      behavior: 'smooth',
+    });
+  };
+
+  const handleSelectChapter = (chId: number) => {
+    onSelectChapter(chId);
+    setSearchQuery('');
+    setSelectedConcept(null);
+    setShowAllChaptersGrid(false);
+  };
 
   const chapterPriority = useMemo(() => getChapterPriorityStat(chapter.id), [chapter.id]);
   const chapterConcepts = useMemo(() => getChapterConcepts(chapter.id), [chapter.id]);
@@ -120,39 +209,152 @@ export const StudyView: React.FC<StudyViewProps> = ({
         </div>
       </div>
 
-      <div className="chapter-tabs-scroll" role="tablist" aria-label="الوحدات الدراسية">
-        {CHAPTERS.map((ch) => {
-          const chPrio = getChapterPriorityStat(ch.id);
-          return (
-            <button
-              key={ch.id}
-              type="button"
-              role="tab"
-              aria-selected={ch.id === chapter.id}
-              className={`tab-btn snap-tab ${ch.id === chapter.id ? 'active' : ''}`}
-              onClick={() => {
-                onSelectChapter(ch.id);
-                setSearchQuery('');
-                setSelectedConcept(null);
-              }}
-            >
-              <span>{ch.numberLabel}</span>
-              {chPrio.priorityLevel === 'critical' && (
-                <span className="tier-tab-tag" title={chPrio.priorityLabel}>
-                  قصوى
-                </span>
-              )}
-              {goalSet.has(ch.id) && (
-                <span
-                  className="goal-dot"
-                  title="ضمن وحدات الاختبار القادم"
-                  aria-label="ضمن وحدات الاختبار"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <section className="chapter-nav-shell" aria-label="التنقل بين الوحدات الدراسية">
+        <div className="chapter-nav-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 700, fontSize: '0.92rem' }}>الوحدات الدراسية</span>
+            <span className="muted-text" style={{ fontSize: '0.82rem' }}>
+              ({chapter.id} / {CHAPTERS.length})
+            </span>
+            <span className="chapter-nav-goal-hint">
+              <span className="goal-dot" aria-hidden="true" />
+              <span>ضمن خطة الاختبار</span>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className={`btn btn-sm ${showAllChaptersGrid ? 'btn-primary' : ''}`}
+            onClick={() => setShowAllChaptersGrid((prev) => !prev)}
+            aria-expanded={showAllChaptersGrid}
+          >
+            <IconGrid size={14} />
+            <span>{showAllChaptersGrid ? 'إغلاق الفهرس' : 'كل الوحدات (١٢)'}</span>
+          </button>
+        </div>
+
+        {showAllChaptersGrid && (
+          <div className="chapter-grid-drawer panel-enter" role="region" aria-label="فهرس جميع الوحدات">
+            {CHAPTERS.map((ch) => {
+              const chPrio = getChapterPriorityStat(ch.id);
+              const totalSecs = ch.sections.length;
+              const readCount = ch.sections.filter((s) => Boolean(readSections[s.id])).length;
+              const isActive = ch.id === chapter.id;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`chapter-grid-item ${isActive ? 'active' : ''}`}
+                  onClick={() => handleSelectChapter(ch.id)}
+                >
+                  <div className="chapter-rail-top">
+                    <span className="chapter-rail-num">{ch.id}</span>
+                    <span className="chapter-rail-label">{ch.numberLabel}</span>
+                    <span className="chapter-rail-meta">
+                      {goalSet.has(ch.id) && (
+                        <span className="goal-dot" title="ضمن خطة الاختبار" aria-hidden="true" />
+                      )}
+                      {chPrio.priorityLevel === 'critical' && (
+                        <span className="chapter-rail-prio">قصوى</span>
+                      )}
+                      <span className="chapter-rail-frac">
+                        {readCount}/{totalSecs}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="chapter-rail-title">{ch.title}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div
+          className={`chapter-rail-wrap ${canScrollStart ? 'has-fade-start' : ''} ${
+            canScrollEnd ? 'has-fade-end' : ''
+          }`}
+        >
+          <button
+            type="button"
+            className={`chapter-rail-arrow is-start ${canScrollStart ? '' : 'is-hidden'}`}
+            onClick={() => scrollRailBy('start')}
+            disabled={!canScrollStart}
+            aria-label="التمرير للوحدات السابقة"
+          >
+            <IconChevronRight size={17} />
+          </button>
+
+          <div
+            ref={railRef}
+            className="chapter-rail"
+            role="tablist"
+            aria-label="شريط الوحدات الدراسية"
+          >
+            {CHAPTERS.map((ch) => {
+              const chPrio = getChapterPriorityStat(ch.id);
+              const totalSecs = ch.sections.length;
+              const readCount = ch.sections.filter((s) => Boolean(readSections[s.id])).length;
+              const readPct = totalSecs ? Math.round((readCount / totalSecs) * 100) : 0;
+              const isActive = ch.id === chapter.id;
+              const isDone = totalSecs > 0 && readCount === totalSecs;
+
+              return (
+                <button
+                  key={ch.id}
+                  ref={isActive ? activeTabRef : undefined}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  title={`${ch.numberLabel}: ${ch.title}`}
+                  className={`chapter-rail-item ${isActive ? 'active' : ''} ${
+                    isDone ? 'is-completed' : ''
+                  }`}
+                  onClick={() => handleSelectChapter(ch.id)}
+                >
+                  <div className="chapter-rail-top">
+                    <span className="chapter-rail-num">{ch.id}</span>
+                    <span className="chapter-rail-label">{ch.numberLabel}</span>
+                    <span className="chapter-rail-meta">
+                      {goalSet.has(ch.id) && (
+                        <span className="goal-dot" title="ضمن خطة الاختبار" aria-hidden="true" />
+                      )}
+                      {chPrio.priorityLevel === 'critical' && (
+                        <span className="chapter-rail-prio">قصوى</span>
+                      )}
+                      {isDone ? (
+                        <IconCheck size={14} className="chapter-rail-done-icon" />
+                      ) : (
+                        <span className="chapter-rail-frac">
+                          {readCount}/{totalSecs}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="chapter-rail-title">{ch.title}</div>
+                  <span className="chapter-rail-progress" aria-hidden="true">
+                    <span
+                      className="chapter-rail-progress-fill"
+                      style={{ width: `${readPct}%` }}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className={`chapter-rail-arrow is-end ${canScrollEnd ? '' : 'is-hidden'}`}
+            onClick={() => scrollRailBy('end')}
+            disabled={!canScrollEnd}
+            aria-label="التمرير للوحدات التالية"
+          >
+            <IconChevronLeft size={17} />
+          </button>
+        </div>
+      </section>
+
+      <div key={chapter.id} className="mode-stage">
 
       {/* Chapter Priority & Interactive Highlighter Legend Bar */}
       <section className="card study-priority-bar" aria-label="تظليل مصطلحات الاختبارات السابقة">
@@ -391,6 +593,47 @@ export const StudyView: React.FC<StudyViewProps> = ({
           })}
         </div>
       )}
+
+        {!searchQuery && (prevChapter || nextChapter) && (
+          <nav className="chapter-pager" aria-label="التنقل بين الوحدات">
+            {prevChapter ? (
+              <button
+                type="button"
+                className="chapter-pager-btn is-prev"
+                onClick={() => handleSelectChapter(prevChapter.id)}
+              >
+                <span className="chapter-pager-dir">
+                  <IconArrowRight size={15} />
+                  <span>الوحدة السابقة</span>
+                </span>
+                <span className="chapter-pager-name">
+                  {prevChapter.numberLabel}: {prevChapter.title}
+                </span>
+              </button>
+            ) : (
+              <div />
+            )}
+
+            {nextChapter ? (
+              <button
+                type="button"
+                className="chapter-pager-btn is-next"
+                onClick={() => handleSelectChapter(nextChapter.id)}
+              >
+                <span className="chapter-pager-dir">
+                  <span>الوحدة التالية</span>
+                  <IconArrowLeft size={15} />
+                </span>
+                <span className="chapter-pager-name">
+                  {nextChapter.numberLabel}: {nextChapter.title}
+                </span>
+              </button>
+            ) : (
+              <div />
+            )}
+          </nav>
+        )}
+      </div>
     </div>
   );
 };

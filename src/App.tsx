@@ -196,7 +196,7 @@ export const App: React.FC = () => {
       <main className="main-content">
         <div className="container">
           <div
-            key={view === 'study' ? `study-${studyChapterId}` : view}
+            key={view}
             className="view-stage"
           >
             {view === 'overview' && (

@@ -233,3 +233,24 @@ export const IconClipboardCheck: React.FC<IconProps> = ({ size = 17, className }
   </svg>
 );
 
+export const IconChevronLeft: React.FC<IconProps> = ({ size = 17, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M15 18l-6-6 6-6" />
+  </svg>
+);
+
+export const IconChevronRight: React.FC<IconProps> = ({ size = 17, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M9 18l6-6-6-6" />
+  </svg>
+);
+
+export const IconGrid: React.FC<IconProps> = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+  </svg>
+);
+
