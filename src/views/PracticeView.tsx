@@ -265,6 +265,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [questionSeed, setQuestionSeed] = useState(0);
   const questionCardRef = useRef<HTMLElement | null>(null);
+  const lastMcqTapRef = useRef<{ idx: number; at: number } | null>(null);
 
   // Batch exam configuration & active session state
   const [examSource, setExamSource] = useState<ExamSourceOption>('bank');
@@ -516,9 +517,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }
   };
 
-  const handleSubmitMcq = () => {
-    if (!activeQuestion || activeMcqItems.length === 0 || selectedMcqIdx === null) return;
-    const chosen = activeMcqItems[selectedMcqIdx];
+  const handleSubmitMcq = (overrideIdx?: number) => {
+    const targetIdx = overrideIdx ?? selectedMcqIdx;
+    if (mcqSubmitted || !activeQuestion || activeMcqItems.length === 0 || targetIdx === null) return;
+    if (overrideIdx !== undefined) {
+      setSelectedMcqIdx(overrideIdx);
+    }
+    const chosen = activeMcqItems[targetIdx];
     const score = chosen.isCorrect ? 100 : 0;
     setMcqSubmitted(true);
     const wasRetry = Boolean(activeProg?.needsRetry || retryInjectedAt[currentIdx]);
@@ -545,6 +550,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     } else {
       setRetryScheduledNotice(false);
     }
+  };
+
+  const handleMcqOptionClick = (idx: number) => {
+    if (mcqSubmitted) return;
+    const now = Date.now();
+    const prev = lastMcqTapRef.current;
+    if (prev && prev.idx === idx && now - prev.at <= 420) {
+      lastMcqTapRef.current = null;
+      handleSubmitMcq(idx);
+      return;
+    }
+    lastMcqTapRef.current = { idx, at: now };
+    setSelectedMcqIdx(idx);
   };
 
   const handleGoQuestion = (nextIdx: number) => {
@@ -1662,7 +1680,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                                 aria-checked={isSelected}
                                 disabled={mcqSubmitted}
                                 className={`mcq-option ${stateClass}`}
-                                onClick={() => setSelectedMcqIdx(idx)}
+                                onClick={() => handleMcqOptionClick(idx)}
+                                onDoubleClick={() => handleSubmitMcq(idx)}
                               >
                                 <span className="mcq-letter">{ARABIC_LETTERS[idx]}</span>
                                 <span className="mcq-text">{opt.text}</span>
@@ -1672,7 +1691,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                         </div>
 
                         <div className="composer-footer">
-                          <span className="muted-text">اختر الإجابة الصحيحة من بين الخيارات</span>
+                          <span className="muted-text">اختر الإجابة (أو انقر مرتين للتأكيد مباشرة)</span>
                           <div className="action-btn-group">
                             {sessionQueue.length > 1 && (
                               <button
@@ -1689,7 +1708,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                               <button
                                 type="button"
                                 className="btn btn-primary"
-                                onClick={handleSubmitMcq}
+                                onClick={() => handleSubmitMcq()}
                                 disabled={selectedMcqIdx === null}
                               >
                                 <span>تحقق من الإجابة</span>
