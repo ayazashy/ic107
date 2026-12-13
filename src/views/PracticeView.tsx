@@ -320,8 +320,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     });
   }, [filters.chapterId, filters.category, filters.priorityTier, mode, bankSourceFilter, examGoalChapters]);
 
+  const isQuestionSolved = (qId: string): boolean => {
+    if ((questionProgress[qId]?.attempts ?? 0) > 0) return true;
+    const linkedId = LINKED_ID_BY_BANK_ID[qId];
+    if (linkedId && (questionProgress[linkedId]?.attempts ?? 0) > 0) return true;
+    return false;
+  };
+
   const unansweredCount = useMemo(
-    () => statusBaseQuestions.filter((q) => (questionProgress[q.id]?.attempts ?? 0) === 0).length,
+    () => statusBaseQuestions.filter((q) => !isQuestionSolved(q.id)).length,
     [statusBaseQuestions, questionProgress]
   );
   const solvedCount = statusBaseQuestions.length - unansweredCount;
@@ -330,8 +337,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const weakSet = new Set(weakQuestionIds);
     const list = statusBaseQuestions.filter((q) => {
       const prog = questionProgress[q.id];
-      if (filters.status === 'unanswered' && (prog?.attempts ?? 0) > 0) return false;
-      if (filters.status === 'solved' && (prog?.attempts ?? 0) === 0) return false;
+      const solved = isQuestionSolved(q.id);
+      if (filters.status === 'unanswered' && solved) return false;
+      if (filters.status === 'solved' && !solved) return false;
       if (filters.status === 'weak' && !weakSet.has(q.id)) return false;
       if (filters.status === 'bookmarked' && !prog?.bookmarked) return false;
       return true;

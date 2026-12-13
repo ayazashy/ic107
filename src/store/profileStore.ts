@@ -176,6 +176,34 @@ function loadProfile(): StudentProfileState {
       };
     }
 
+    // Retroactively sync identical repeated questions across curriculum and past-exam banks
+    for (const [qId, prog] of Object.entries({ ...migratedProgress })) {
+      if (prog.attempts === 0) continue;
+      for (const twinId of getEquivalentQuestionIds(qId)) {
+        const curTwin = migratedProgress[twinId];
+        if (!curTwin || curTwin.attempts === 0 || prog.bestScore > curTwin.bestScore) {
+          const bestScore = curTwin ? Math.max(curTwin.bestScore, prog.bestScore) : prog.bestScore;
+          const selfVerified = Boolean(curTwin?.selfVerified || prog.selfVerified);
+          const mastered = bestScore >= 85 || selfVerified;
+          migratedProgress[twinId] = {
+            bestScore,
+            lastScore: curTwin && curTwin.attempts > 0 ? curTwin.lastScore : prog.lastScore,
+            attempts: Math.max(curTwin?.attempts ?? 0, 1),
+            lastAnswer: curTwin?.lastAnswer || prog.lastAnswer,
+            lastAttemptAt: curTwin?.lastAttemptAt || prog.lastAttemptAt,
+            mastered,
+            bookmarked: Boolean(curTwin?.bookmarked),
+            selfVerified,
+            nextReviewAt: curTwin?.nextReviewAt || prog.nextReviewAt,
+            failedFirstAttempt: curTwin ? curTwin.failedFirstAttempt : prog.failedFirstAttempt,
+            needsRetry: mastered ? false : Boolean(curTwin ? curTwin.needsRetry : prog.needsRetry),
+            retryCount: curTwin?.retryCount ?? 0,
+            lastMode: curTwin?.lastMode ?? prog.lastMode,
+          };
+        }
+      }
+    }
+
     const migratedAttempts: RecentAttempt[] = parsed.recentAttempts.map((att) => ({
       questionId: att.questionId,
       chapterId: att.chapterId,
