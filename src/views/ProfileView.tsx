@@ -4,9 +4,11 @@ import { ALL_QUESTIONS, CATEGORY_LABELS } from '../data/questions';
 import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
 import { RecentAttempt, StudentInfo } from '../store/profileStore';
 import { QuestionCategory } from '../types/ic107';
+import { getCanonicalQuestionKey } from '../utils/questionEquivalence';
 import {
   IconArrowLeft,
   IconCheck,
+  IconClipboardCheck,
   IconDownload,
   IconTrash,
   IconUpload,
@@ -29,11 +31,14 @@ interface ProfileViewProps {
     avgScore: number | null;
   }[];
   weakQuestionIds: string[];
+  wrongFlaggedIds: string[];
   recentAttempts: RecentAttempt[];
   fullProfileJson: string;
   onImportJson: (text: string) => { ok: boolean; error?: string };
   onResetProfile: () => void;
   onReviewQuestion: (questionId: string) => void;
+  onClearWrongFlag: (questionId: string) => void;
+  onStartWrongExam: () => void;
 }
 
 const GOAL_PRESETS: { label: string; title: string; chapters: number[] }[] = [
@@ -52,12 +57,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   chapterStats,
   categoryStats,
   weakQuestionIds,
+  wrongFlaggedIds,
   recentAttempts,
   fullProfileJson,
   onImportJson,
   onResetProfile,
   onReviewQuestion,
+  onClearWrongFlag,
+  onStartWrongExam,
 }) => {
+  const uniqueWrongIds = React.useMemo(() => {
+    const sorted = [...wrongFlaggedIds].sort((a, b) => {
+      const aBank = a.startsWith('bank-') ? 0 : 1;
+      const bBank = b.startsWith('bank-') ? 0 : 1;
+      return aBank - bBank;
+    });
+    const seen = new Set<string>();
+    return sorted.filter((id) => {
+      const k = getCanonicalQuestionKey(id);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [wrongFlaggedIds]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -278,6 +300,74 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ))}
         </section>
       </div>
+
+      <section className="card" style={{ marginBottom: '20px' }}>
+        <div className="section-header" style={{ marginBottom: '12px' }}>
+          <div>
+            <h2 className="section-title">
+              الأسئلة المُعلّمة كأخطاء ({uniqueWrongIds.length})
+            </h2>
+            <p className="muted-text" style={{ margin: '4px 0 0', fontSize: '0.86rem' }}>
+              يبقى كل سؤال تخطئ فيه مُعلّماً هنا حتى تزيل علامته يدوياً بعد إتقانه.
+            </p>
+          </div>
+          {uniqueWrongIds.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onStartWrongExam}
+            >
+              <IconClipboardCheck size={15} />
+              <span>بدء اختبار أخطائي ({uniqueWrongIds.length})</span>
+            </button>
+          )}
+        </div>
+        {uniqueWrongIds.length === 0 ? (
+          <p className="muted-text" style={{ margin: 0 }}>
+            لا توجد أسئلة مُعلّمة بأخطاء حالياً.
+          </p>
+        ) : (
+          <div className="weak-list">
+            {uniqueWrongIds.slice(0, 20).map((qId) => {
+              const q = ALL_QUESTIONS.find((item) => item.id === qId);
+              const bq = !q ? BANK_EXAM_QUESTIONS.find((item) => item.id === qId) : undefined;
+              if (!q && !bq) return null;
+              const chId = q?.chapterId ?? bq!.chapterId;
+              const sub = q ? q.pageRef : bq!.bankSource;
+              const text = q ? q.mcq.stem || q.prompt : bq!.stem;
+              return (
+                <div key={qId} className="weak-item">
+                  <div>
+                    <div className="muted-text" style={{ fontSize: '0.82rem' }}>
+                      الوحدة {chId} · {sub}
+                    </div>
+                    <div>{text}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onClearWrongFlag(qId)}
+                      title="إزالة علامة الخطأ يدوياً"
+                    >
+                      <IconCheck size={14} />
+                      <span>إزالة العلامة</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={() => onReviewQuestion(qId)}
+                    >
+                      <span>أعد الحل</span>
+                      <IconArrowLeft size={14} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <section className="card" style={{ marginBottom: '20px' }}>
         <h2 className="section-title" style={{ marginBottom: '12px' }}>

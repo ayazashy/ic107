@@ -50,6 +50,7 @@ export const App: React.FC = () => {
     recordAttempt,
     toggleBookmark,
     markSelfVerified,
+    clearWrongFlag,
     toggleSectionRead,
     updateStudentInfo,
     completeOnboarding,
@@ -121,6 +122,7 @@ export const App: React.FC = () => {
     focusQuestionId?: string;
     mode?: 'guided' | 'bank' | 'exam';
     bankSource?: string;
+    examSource?: 'bank' | 'guided' | 'mixed' | 'wrong';
   }) => {
     const inferredMode =
       opts?.mode ?? (opts?.focusQuestionId?.startsWith('bank-') ? 'bank' : 'guided');
@@ -133,6 +135,7 @@ export const App: React.FC = () => {
       focusQuestionId: opts?.focusQuestionId,
       mode: inferredMode,
       bankSource: opts?.bankSource ?? 'all',
+      examSource: opts?.examSource,
     });
     navigate('practice');
   };
@@ -217,6 +220,7 @@ export const App: React.FC = () => {
               todayCount={analytics.todayCount}
               streakDays={analytics.streakDays}
               retryCount={analytics.weakCount}
+              wrongFlaggedCount={analytics.wrongFlaggedCount}
               retryPreferBank={
                 analytics.weakCurriculumIds.length === 0 && analytics.weakBankIds.length > 0
               }
@@ -260,9 +264,11 @@ export const App: React.FC = () => {
               onOpenStudy={(chId) => navigate('study', chId)}
               questionProgress={profile.questionProgress}
               weakQuestionIds={analytics.weakQuestionIds}
+              wrongFlaggedIds={analytics.wrongFlaggedIds}
               onRecordAttempt={recordAttempt}
               onToggleBookmark={toggleBookmark}
               onMarkSelfVerified={markSelfVerified}
+              onClearWrongFlag={clearWrongFlag}
               fastAnswerAutoNext={profile.student.fastAnswerAutoNext}
             />
           )}
@@ -274,10 +280,15 @@ export const App: React.FC = () => {
               chapterStats={analytics.chapterStats}
               categoryStats={analytics.categoryStats}
               weakQuestionIds={analytics.weakQuestionIds}
+              wrongFlaggedIds={analytics.wrongFlaggedIds}
               recentAttempts={profile.recentAttempts}
               fullProfileJson={JSON.stringify(profile, null, 2)}
               onImportJson={importProfileJson}
               onResetProfile={resetProfile}
+              onClearWrongFlag={clearWrongFlag}
+              onStartWrongExam={() =>
+                handleOpenPractice({ chapterId: 'all', mode: 'exam', examSource: 'wrong' })
+              }
               onReviewQuestion={(qId) => {
                 const q = ALL_QUESTIONS.find((item) => item.id === qId);
                 const bq = BANK_EXAM_QUESTIONS.find((item) => item.id === qId);

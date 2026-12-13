@@ -18,6 +18,7 @@ import { evaluateAnswer } from '../engine/grader';
 import { QuestionAnswerMode, QuestionProgress } from '../store/profileStore';
 import { CompleteQuestion, EvaluationResult, QuestionCategory } from '../types/ic107';
 import { trackEvent } from '../utils/analytics';
+import { getCanonicalQuestionKey } from '../utils/questionEquivalence';
 import { scrollToPageTop } from '../utils/scroll';
 import { CustomSelect } from '../components/CustomSelect';
 import {
@@ -40,12 +41,13 @@ import {
 export interface PracticeFilters {
   chapterId: number | 'all' | 'goal';
   category: QuestionCategory | 'all';
-  status: 'all' | 'unanswered' | 'solved' | 'weak' | 'bookmarked';
+  status: 'all' | 'unanswered' | 'solved' | 'weak' | 'wrong_flagged' | 'bookmarked';
   priorityTier?: PriorityTier | 'all';
   sortByPriority?: boolean;
   focusQuestionId?: string;
   mode?: 'guided' | 'bank' | 'exam';
   bankSource?: string;
+  examSource?: 'bank' | 'guided' | 'mixed' | 'wrong';
 }
 
 interface PracticeViewProps {
@@ -56,6 +58,7 @@ interface PracticeViewProps {
   onOpenStudy: (chapterId: number) => void;
   questionProgress: Record<string, QuestionProgress>;
   weakQuestionIds: string[];
+  wrongFlaggedIds?: string[];
   onRecordAttempt: (
     questionId: string,
     chapterId: number,
@@ -65,11 +68,12 @@ interface PracticeViewProps {
   ) => void;
   onToggleBookmark: (questionId: string) => void;
   onMarkSelfVerified: (questionId: string) => void;
+  onClearWrongFlag?: (questionId: string) => void;
   fastAnswerAutoNext?: boolean;
 }
 
 type PracticeMode = 'guided' | 'bank' | 'exam';
-type ExamSourceOption = 'bank' | 'guided' | 'mixed';
+type ExamSourceOption = 'bank' | 'guided' | 'mixed' | 'wrong';
 type ExamStage = 'setup' | 'running' | 'graded';
 
 interface PreparedMcqItem {
@@ -188,15 +192,18 @@ function buildMcqOptions(question: CompleteQuestion, seed: number): PreparedMcqI
 function getExamPool(
   source: ExamSourceOption,
   scope: number | 'all' | 'goal',
-  goalChapters: number[]
+  goalChapters: number[],
+  wrongPool: CompleteQuestion[] = []
 ): CompleteQuestion[] {
   const goalSet = new Set(goalChapters);
   const base =
-    source === 'bank'
-      ? BANK_ADAPTED_QUESTIONS
-      : source === 'guided'
-        ? ALL_QUESTIONS
-        : [...BANK_ADAPTED_QUESTIONS, ...ALL_QUESTIONS];
+    source === 'wrong'
+      ? wrongPool
+      : source === 'bank'
+        ? BANK_ADAPTED_QUESTIONS
+        : source === 'guided'
+          ? ALL_QUESTIONS
+          : [...BANK_ADAPTED_QUESTIONS, ...ALL_QUESTIONS];
 
   return base.filter((q) => {
     if (scope === 'all') return true;
@@ -247,9 +254,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onOpenStudy,
   questionProgress,
   weakQuestionIds,
+  wrongFlaggedIds = [],
   onRecordAttempt,
   onToggleBookmark,
   onMarkSelfVerified,
+  onClearWrongFlag,
   fastAnswerAutoNext = true,
 }) => {
   const [mode, setMode] = useState<PracticeMode>(filters.mode ?? 'guided');
@@ -282,7 +291,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   }, []);
 
   // Batch exam configuration & active session state
-  const [examSource, setExamSource] = useState<ExamSourceOption>('bank');
+  const [examSource, setExamSource] = useState<ExamSourceOption>(filters.examSource ?? 'bank');
   const [examScope, setExamScope] = useState<number | 'all' | 'goal'>('goal');
   const [examCount, setExamCount] = useState<number>(20);
   const [batchExam, setBatchExam] = useState<BatchExamSession | null>(null);
@@ -297,7 +306,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     if (filters.bankSource) {
       setBankSourceFilter(filters.bankSource);
     }
-  }, [filters.mode, filters.bankSource]);
+    if (filters.examSource) {
+      setExamSource(filters.examSource);
+      setExamScope('all');
+      setBatchExam(null);
+    }
+  }, [filters.mode, filters.bankSource, filters.examSource]);
 
   const statusBaseQuestions = useMemo(() => {
     const goalSet = new Set(examGoalChapters);
@@ -333,6 +347,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   );
   const solvedCount = statusBaseQuestions.length - unansweredCount;
 
+  const wrongFlaggedTabCount = useMemo(
+    () => statusBaseQuestions.filter((q) => Boolean(questionProgress[q.id]?.wrongFlagged)).length,
+    [statusBaseQuestions, questionProgress]
+  );
+
   const filteredQuestions = useMemo(() => {
     const weakSet = new Set(weakQuestionIds);
     const list = statusBaseQuestions.filter((q) => {
@@ -341,6 +360,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       if (filters.status === 'unanswered' && solved) return false;
       if (filters.status === 'solved' && !solved) return false;
       if (filters.status === 'weak' && !weakSet.has(q.id)) return false;
+      if (filters.status === 'wrong_flagged' && !prog?.wrongFlagged) return false;
       if (filters.status === 'bookmarked' && !prog?.bookmarked) return false;
       return true;
     });
@@ -464,9 +484,24 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     return buildMcqOptions(activeQuestion, questionSeed + currentIdx);
   }, [activeQuestion, questionSeed, currentIdx]);
 
+  const wrongFlaggedPool = useMemo(() => {
+    const flaggedSet = new Set(wrongFlaggedIds);
+    const seenCanon = new Set<string>();
+    const out: CompleteQuestion[] = [];
+    for (const q of [...BANK_ADAPTED_QUESTIONS, ...ALL_QUESTIONS]) {
+      const isFlagged = flaggedSet.has(q.id) || Boolean(questionProgress[q.id]?.wrongFlagged);
+      if (!isFlagged) continue;
+      const canon = getCanonicalQuestionKey(q.id);
+      if (seenCanon.has(canon)) continue;
+      seenCanon.add(canon);
+      out.push(q);
+    }
+    return out;
+  }, [wrongFlaggedIds, questionProgress]);
+
   const availableExamPool = useMemo(
-    () => getExamPool(examSource, examScope, examGoalChapters),
-    [examSource, examScope, examGoalChapters]
+    () => getExamPool(examSource, examScope, examGoalChapters, wrongFlaggedPool),
+    [examSource, examScope, examGoalChapters, wrongFlaggedPool]
   );
 
   const clampedExamCount = useMemo(
@@ -837,10 +872,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       { value: 'all', label: `كل الأسئلة (${statusBaseQuestions.length})` },
       { value: 'unanswered', label: `لم تُحل بعد (${unansweredCount})` },
       { value: 'solved', label: `تم حلها (${solvedCount})` },
-      { value: 'weak', label: `للإعادة (${weakQuestionIds.length})` },
+      { value: 'wrong_flagged', label: `أخطائي المُعلّمة (${wrongFlaggedTabCount})` },
+      { value: 'weak', label: `للإعادة التلقائية (${weakQuestionIds.length})` },
       { value: 'bookmarked', label: 'المحفوظة للمراجعة' },
     ],
-    [statusBaseQuestions.length, unansweredCount, solvedCount, weakQuestionIds.length]
+    [statusBaseQuestions.length, unansweredCount, solvedCount, wrongFlaggedTabCount, weakQuestionIds.length]
   );
 
   const prioritySelectOptions = useMemo(
@@ -942,7 +978,19 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   >
                     شامل (المصدران)
                   </button>
+                  <button
+                    type="button"
+                    className={`seg-btn ${examSource === 'wrong' ? 'active' : ''}`}
+                    onClick={() => setExamSource('wrong')}
+                  >
+                    أخطائي ({wrongFlaggedPool.length})
+                  </button>
                 </div>
+                {examSource === 'wrong' && wrongFlaggedPool.length === 0 && (
+                  <p className="muted-text" style={{ margin: '4px 0 0', fontSize: '0.84rem' }}>
+                    لا توجد أسئلة مُعلّمة بأخطاء حالياً؛ أي سؤال تخطئ فيه سيُضاف هنا تلقائياً حتى تزيل علامته يدوياً.
+                  </p>
+                )}
               </div>
 
               <div className="exam-setup-group" style={{ maxWidth: '380px' }}>
@@ -1274,6 +1322,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                             <span className={`badge ${isCorrect ? 'badge-matched' : 'badge-missing'}`}>
                               {isCorrect ? 'إجابة صحيحة' : isAnswered ? 'إجابة غير دقيقة' : 'لم يُجب عنه'}
                             </span>
+                            {questionProgress[q.id]?.wrongFlagged && (
+                              <span className="badge badge-missing">مُعلّم (خطأ)</span>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -1309,14 +1360,26 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
                         <div className="question-ref-bar">
                           <span style={{ lineHeight: 1.6 }}>{q.mcq.explanation}</span>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => onOpenStudy(q.chapterId)}
-                          >
-                            <IconBook size={14} />
-                            <span>فتح الوحدة</span>
-                          </button>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            {questionProgress[q.id]?.wrongFlagged && onClearWrongFlag && (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => onClearWrongFlag(q.id)}
+                              >
+                                <IconCheck size={14} />
+                                <span>إزالة علامة الخطأ</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => onOpenStudy(q.chapterId)}
+                            >
+                              <IconBook size={14} />
+                              <span>فتح الوحدة</span>
+                            </button>
+                          </div>
                         </div>
                       </article>
                     ))}
@@ -1562,6 +1625,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                         ) : null}
                         {isDynamicRetryTurn && (
                           <span className="badge badge-partial">إعادة للمراجعة</span>
+                        )}
+                        {activeProg?.wrongFlagged && (
+                          <span className="badge badge-missing">مُعلّم (خطأ سابق)</span>
                         )}
                         <span className="muted-text" style={{ fontSize: '0.84rem' }}>
                           ({currentIdx + 1} من {sessionQueue.length || filteredQuestions.length})
@@ -1835,6 +1901,17 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       </div>
 
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {activeProg?.wrongFlagged && onClearWrongFlag && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onClearWrongFlag(activeQuestion.id)}
+                            title="إزالة علامة الخطأ يدوياً بعد إتقان السؤال"
+                          >
+                            <IconCheck size={14} />
+                            <span>إزالة علامة الخطأ</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-sm"

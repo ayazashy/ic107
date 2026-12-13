@@ -46,6 +46,7 @@ interface OverviewViewProps {
   todayCount: number;
   streakDays: number;
   retryCount: number;
+  wrongFlaggedCount: number;
   retryPreferBank?: boolean;
   questionProgress: Record<string, QuestionProgress>;
   chapterStats: ChapterStat[];
@@ -54,12 +55,13 @@ interface OverviewViewProps {
   onOpenStudy: (chapterId: number) => void;
   onOpenPractice: (options?: {
     chapterId?: number | 'goal' | 'all';
-    status?: 'all' | 'weak' | 'unanswered' | 'solved';
+    status?: 'all' | 'weak' | 'wrong_flagged' | 'unanswered' | 'solved';
     priorityTier?: PriorityTier | 'all';
     focusQuestionId?: string;
     sortByPriority?: boolean;
-    mode?: 'guided' | 'bank';
+    mode?: 'guided' | 'bank' | 'exam';
     bankSource?: string;
+    examSource?: 'bank' | 'guided' | 'mixed' | 'wrong';
   }) => void;
   onOpenGoalSettings: () => void;
 }
@@ -79,6 +81,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   todayCount,
   streakDays,
   retryCount,
+  wrongFlaggedCount,
   retryPreferBank = false,
   questionProgress,
   chapterStats,
@@ -211,6 +214,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             >
               <IconRefresh size={16} />
               <span>أسئلة للإعادة ({retryCount})</span>
+            </button>
+          )}
+
+          {wrongFlaggedCount > 0 && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                onOpenPractice({
+                  chapterId: 'all',
+                  mode: 'exam',
+                  examSource: 'wrong',
+                })
+              }
+            >
+              <IconPen size={16} />
+              <span>اختبار أخطائي ({wrongFlaggedCount})</span>
             </button>
           )}
         </div>

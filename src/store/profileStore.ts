@@ -33,6 +33,7 @@ export interface QuestionProgress {
   failedFirstAttempt: boolean;
   needsRetry: boolean;
   retryCount: number;
+  wrongFlagged: boolean;
   lastMode: QuestionAnswerMode;
 }
 
@@ -155,9 +156,18 @@ function loadProfile(): StudentProfileState {
       const attempts = typeof p.attempts === 'number' ? p.attempts : 0;
       const selfVerified = Boolean(p.selfVerified);
       const mastered = Boolean(p.mastered) || bestScore >= 85 || selfVerified;
+      const lastScore = typeof p.lastScore === 'number' ? p.lastScore : bestScore;
+      const needsRetry =
+        typeof p.needsRetry === 'boolean'
+          ? p.needsRetry
+          : attempts > 0 && !mastered && bestScore < 75;
+      const wrongFlagged =
+        typeof p.wrongFlagged === 'boolean'
+          ? p.wrongFlagged
+          : Boolean(needsRetry || (attempts > 0 && lastScore < 75));
       migratedProgress[qId] = {
         bestScore,
-        lastScore: typeof p.lastScore === 'number' ? p.lastScore : bestScore,
+        lastScore,
         attempts,
         lastAnswer: typeof p.lastAnswer === 'string' ? p.lastAnswer : '',
         lastAttemptAt: typeof p.lastAttemptAt === 'string' ? p.lastAttemptAt : '',
@@ -167,21 +177,24 @@ function loadProfile(): StudentProfileState {
         nextReviewAt: typeof p.nextReviewAt === 'string' ? p.nextReviewAt : getLocalDateKey(),
         failedFirstAttempt:
           typeof p.failedFirstAttempt === 'boolean' ? p.failedFirstAttempt : attempts > 0 && bestScore < 75,
-        needsRetry:
-          typeof p.needsRetry === 'boolean'
-            ? p.needsRetry
-            : attempts > 0 && !mastered && bestScore < 75,
+        needsRetry,
         retryCount: typeof p.retryCount === 'number' ? p.retryCount : 0,
+        wrongFlagged,
         lastMode: p.lastMode === 'essay' ? 'essay' : 'mcq',
       };
     }
 
     // Retroactively sync identical repeated questions across curriculum and past-exam banks
     for (const [qId, prog] of Object.entries({ ...migratedProgress })) {
-      if (prog.attempts === 0) continue;
+      if (prog.attempts === 0 && !prog.wrongFlagged) continue;
       for (const twinId of getEquivalentQuestionIds(qId)) {
         const curTwin = migratedProgress[twinId];
-        if (!curTwin || curTwin.attempts === 0 || prog.bestScore > curTwin.bestScore) {
+        if (
+          !curTwin ||
+          curTwin.attempts === 0 ||
+          prog.bestScore > curTwin.bestScore ||
+          (prog.wrongFlagged && !curTwin.wrongFlagged)
+        ) {
           const bestScore = curTwin ? Math.max(curTwin.bestScore, prog.bestScore) : prog.bestScore;
           const selfVerified = Boolean(curTwin?.selfVerified || prog.selfVerified);
           const mastered = bestScore >= 85 || selfVerified;
@@ -198,6 +211,7 @@ function loadProfile(): StudentProfileState {
             failedFirstAttempt: curTwin ? curTwin.failedFirstAttempt : prog.failedFirstAttempt,
             needsRetry: mastered ? false : Boolean(curTwin ? curTwin.needsRetry : prog.needsRetry),
             retryCount: curTwin?.retryCount ?? 0,
+            wrongFlagged: Boolean(curTwin?.wrongFlagged || prog.wrongFlagged),
             lastMode: curTwin?.lastMode ?? prog.lastMode,
           };
         }
@@ -283,6 +297,7 @@ export function useStudentProfile() {
         const needsRetry = score < 75 && !selfVerified;
         const retryCount =
           existing?.needsRetry ? (existing.retryCount ?? 0) + 1 : existing?.retryCount ?? 0;
+        const wrongFlagged = score < 75 ? true : Boolean(existing?.wrongFlagged);
 
         const updatedProgress: QuestionProgress = {
           bestScore,
@@ -297,6 +312,7 @@ export function useStudentProfile() {
           failedFirstAttempt,
           needsRetry,
           retryCount,
+          wrongFlagged,
           lastMode: mode,
         };
 
@@ -312,6 +328,7 @@ export function useStudentProfile() {
           const twinSelfVerified = twinExisting?.selfVerified ?? false;
           const twinMastered = twinBest >= 85 || twinSelfVerified;
           const twinNeedsRetry = score < 75 && !twinSelfVerified;
+          const twinWrongFlagged = score < 75 ? true : Boolean(twinExisting?.wrongFlagged);
           nextQuestionProgress[twinId] = {
             bestScore: twinBest,
             lastScore: score,
@@ -330,6 +347,7 @@ export function useStudentProfile() {
             retryCount: twinExisting?.needsRetry
               ? (twinExisting.retryCount ?? 0) + 1
               : twinExisting?.retryCount ?? 0,
+            wrongFlagged: twinWrongFlagged,
             lastMode: mode,
           };
         }
@@ -371,6 +389,7 @@ export function useStudentProfile() {
             failedFirstAttempt: false,
             needsRetry: false,
             retryCount: 0,
+            wrongFlagged: false,
             lastMode: 'mcq',
           };
       return {
@@ -412,6 +431,26 @@ export function useStudentProfile() {
         ...prev,
         questionProgress: nextProgress,
       };
+    });
+  }, []);
+
+  const clearWrongFlag = useCallback((questionId: string) => {
+    setProfile((prev) => {
+      const targetIds = [questionId, ...getEquivalentQuestionIds(questionId)];
+      let changed = false;
+      const nextProgress = { ...prev.questionProgress };
+      for (const id of targetIds) {
+        const cur = nextProgress[id];
+        if (cur && (cur.wrongFlagged || cur.needsRetry)) {
+          nextProgress[id] = {
+            ...cur,
+            wrongFlagged: false,
+            needsRetry: false,
+          };
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, questionProgress: nextProgress } : prev;
     });
   }, []);
 
@@ -554,6 +593,17 @@ export function useStudentProfile() {
     const weakCurriculumIds = dedupedRetries.filter((c) => !c.isBank).map((c) => c.id);
     const weakBankIds = dedupedRetries.filter((c) => c.isBank).map((c) => c.id);
 
+    const wrongFlaggedRawIds = Object.entries(profile.questionProgress)
+      .filter(([, p]) => Boolean(p.wrongFlagged))
+      .map(([id]) => id);
+    const seenWrongCanon = new Set<string>();
+    const wrongFlaggedUniqueIds = wrongFlaggedRawIds.filter((id) => {
+      const key = getCanonicalQuestionKey(id);
+      if (seenWrongCanon.has(key)) return false;
+      seenWrongCanon.add(key);
+      return true;
+    });
+
     const masteryPercent =
       totalQuestions > 0 ? Math.round((masteredCount / totalQuestions) * 100) : 0;
     const examReadinessPercent =
@@ -681,6 +731,8 @@ export function useStudentProfile() {
       weakCurriculumIds,
       weakBankIds,
       retryQueueIds,
+      wrongFlaggedIds: wrongFlaggedRawIds,
+      wrongFlaggedCount: wrongFlaggedUniqueIds.length,
       bookmarkedCount,
       masteryPercent,
       examReadinessPercent,
@@ -700,6 +752,7 @@ export function useStudentProfile() {
     recordAttempt,
     toggleBookmark,
     markSelfVerified,
+    clearWrongFlag,
     toggleSectionRead,
     updateStudentInfo,
     completeOnboarding,
