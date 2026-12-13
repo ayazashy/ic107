@@ -263,6 +263,7 @@ export const App: React.FC = () => {
               onRecordAttempt={recordAttempt}
               onToggleBookmark={toggleBookmark}
               onMarkSelfVerified={markSelfVerified}
+              fastAnswerAutoNext={profile.student.fastAnswerAutoNext}
             />
           )}
 

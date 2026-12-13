@@ -3,6 +3,7 @@ import { CHAPTERS } from '../data/chapters';
 import { ALL_QUESTIONS } from '../data/questions';
 import { BANK_EXAM_QUESTIONS } from '../data/questions/bankQuestions';
 import { QuestionCategory } from '../types/ic107';
+import { getCanonicalQuestionKey, getEquivalentQuestionIds } from '../utils/questionEquivalence';
 
 const STORAGE_KEY = 'ic107_student_profile_v1';
 
@@ -16,6 +17,7 @@ export interface StudentInfo {
   onboardingCompleted: boolean;
   examGoalTitle: string;
   examGoalChapters: number[];
+  fastAnswerAutoNext: boolean;
 }
 
 export interface QuestionProgress {
@@ -96,6 +98,7 @@ export function createDefaultProfile(): StudentProfileState {
       onboardingCompleted: false,
       examGoalTitle: 'الاختبار الفصلي الأول',
       examGoalChapters: [1, 2, 3, 4, 5],
+      fastAnswerAutoNext: true,
     },
     questionProgress: {},
     readSections: {},
@@ -138,6 +141,10 @@ function loadProfile(): StudentProfileState {
           ? rawStudent.examGoalTitle
           : defaults.student.examGoalTitle,
       examGoalChapters: normalizeExamChapters(rawStudent.examGoalChapters),
+      fastAnswerAutoNext:
+        typeof rawStudent.fastAnswerAutoNext === 'boolean'
+          ? rawStudent.fastAnswerAutoNext
+          : true,
     };
 
     const migratedProgress: Record<string, QuestionProgress> = {};
@@ -265,6 +272,40 @@ export function useStudentProfile() {
           lastMode: mode,
         };
 
+        const nextQuestionProgress: Record<string, QuestionProgress> = {
+          ...prev.questionProgress,
+          [questionId]: updatedProgress,
+        };
+
+        // Sync identical repeated questions across curriculum and past-exam banks
+        for (const twinId of getEquivalentQuestionIds(questionId)) {
+          const twinExisting = prev.questionProgress[twinId];
+          const twinBest = twinExisting ? Math.max(twinExisting.bestScore, score) : score;
+          const twinSelfVerified = twinExisting?.selfVerified ?? false;
+          const twinMastered = twinBest >= 85 || twinSelfVerified;
+          const twinNeedsRetry = score < 75 && !twinSelfVerified;
+          nextQuestionProgress[twinId] = {
+            bestScore: twinBest,
+            lastScore: score,
+            attempts: Math.max(twinExisting?.attempts ?? 0, 1),
+            lastAnswer: answer,
+            lastAttemptAt: now,
+            mastered: twinMastered,
+            bookmarked: twinExisting?.bookmarked ?? false,
+            selfVerified: twinSelfVerified,
+            nextReviewAt,
+            failedFirstAttempt:
+              twinExisting && twinExisting.attempts > 0
+                ? twinExisting.failedFirstAttempt
+                : score < 75,
+            needsRetry: twinNeedsRetry,
+            retryCount: twinExisting?.needsRetry
+              ? (twinExisting.retryCount ?? 0) + 1
+              : twinExisting?.retryCount ?? 0,
+            lastMode: mode,
+          };
+        }
+
         const nextAttempts: RecentAttempt[] = [
           { questionId, chapterId, score, mode, timestamp: now },
           ...prev.recentAttempts,
@@ -272,10 +313,7 @@ export function useStudentProfile() {
 
         return {
           ...prev,
-          questionProgress: {
-            ...prev.questionProgress,
-            [questionId]: updatedProgress,
-          },
+          questionProgress: nextQuestionProgress,
           activityByDate: {
             ...prev.activityByDate,
             [todayKey]: (prev.activityByDate[todayKey] ?? 0) + 1,
@@ -321,18 +359,30 @@ export function useStudentProfile() {
     setProfile((prev) => {
       const existing = prev.questionProgress[questionId];
       if (!existing) return prev;
+      const nextProgress: Record<string, QuestionProgress> = {
+        ...prev.questionProgress,
+        [questionId]: {
+          ...existing,
+          selfVerified: true,
+          mastered: true,
+          needsRetry: false,
+          nextReviewAt: addDaysKey(7),
+        },
+      };
+      for (const twinId of getEquivalentQuestionIds(questionId)) {
+        const twinExisting = prev.questionProgress[twinId];
+        if (!twinExisting) continue;
+        nextProgress[twinId] = {
+          ...twinExisting,
+          selfVerified: true,
+          mastered: true,
+          needsRetry: false,
+          nextReviewAt: addDaysKey(7),
+        };
+      }
       return {
         ...prev,
-        questionProgress: {
-          ...prev.questionProgress,
-          [questionId]: {
-            ...existing,
-            selfVerified: true,
-            mastered: true,
-            needsRetry: false,
-            nextReviewAt: addDaysKey(7),
-          },
-        },
+        questionProgress: nextProgress,
       };
     });
   }, []);
@@ -460,14 +510,21 @@ export function useStudentProfile() {
       }
     }
 
-    // Prioritize exam-goal questions first, then lowest score
+    // Prioritize exam-goal questions first, then lowest score, deduplicating exact twins
     retryCandidates.sort((a, b) => {
       if (a.inGoal !== b.inGoal) return a.inGoal ? -1 : 1;
       return a.score - b.score;
     });
-    const retryQueueIds = retryCandidates.map((c) => c.id);
-    const weakCurriculumIds = retryCandidates.filter((c) => !c.isBank).map((c) => c.id);
-    const weakBankIds = retryCandidates.filter((c) => c.isBank).map((c) => c.id);
+    const seenCanonical = new Set<string>();
+    const dedupedRetries = retryCandidates.filter((c) => {
+      const key = getCanonicalQuestionKey(c.id);
+      if (seenCanonical.has(key)) return false;
+      seenCanonical.add(key);
+      return true;
+    });
+    const retryQueueIds = dedupedRetries.map((c) => c.id);
+    const weakCurriculumIds = dedupedRetries.filter((c) => !c.isBank).map((c) => c.id);
+    const weakBankIds = dedupedRetries.filter((c) => c.isBank).map((c) => c.id);
 
     const masteryPercent =
       totalQuestions > 0 ? Math.round((masteredCount / totalQuestions) * 100) : 0;

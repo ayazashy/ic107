@@ -65,6 +65,7 @@ interface PracticeViewProps {
   ) => void;
   onToggleBookmark: (questionId: string) => void;
   onMarkSelfVerified: (questionId: string) => void;
+  fastAnswerAutoNext?: boolean;
 }
 
 type PracticeMode = 'guided' | 'bank' | 'exam';
@@ -249,6 +250,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onRecordAttempt,
   onToggleBookmark,
   onMarkSelfVerified,
+  fastAnswerAutoNext = true,
 }) => {
   const [mode, setMode] = useState<PracticeMode>(filters.mode ?? 'guided');
   const [bankSourceFilter, setBankSourceFilter] = useState<string>(filters.bankSource ?? 'all');
@@ -266,6 +268,18 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [questionSeed, setQuestionSeed] = useState(0);
   const questionCardRef = useRef<HTMLElement | null>(null);
   const lastMcqTapRef = useRef<{ idx: number; at: number } | null>(null);
+  const fastAdvanceTimerRef = useRef<number | null>(null);
+
+  const clearFastAdvanceTimer = () => {
+    if (fastAdvanceTimerRef.current !== null) {
+      window.clearTimeout(fastAdvanceTimerRef.current);
+      fastAdvanceTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearFastAdvanceTimer();
+  }, []);
 
   // Batch exam configuration & active session state
   const [examSource, setExamSource] = useState<ExamSourceOption>('bank');
@@ -339,6 +353,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
   useEffect(() => {
     if (mode === 'exam') return;
+    clearFastAdvanceTimer();
     const ids = filteredQuestions.map((q) => q.id);
     setSessionQueue(ids);
     setRetryInjectedAt({});
@@ -389,6 +404,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   };
 
   const handleSelectMode = (nextMode: PracticeMode) => {
+    clearFastAdvanceTimer();
     setMode(nextMode);
     if (nextMode !== 'exam') {
       setBatchExam(null);
@@ -517,7 +533,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }
   };
 
-  const handleSubmitMcq = (overrideIdx?: number) => {
+  const handleSubmitMcq = (overrideIdx?: number, isDoubleClick = false) => {
     const targetIdx = overrideIdx ?? selectedMcqIdx;
     if (mcqSubmitted || !activeQuestion || activeMcqItems.length === 0 || targetIdx === null) return;
     if (overrideIdx !== undefined) {
@@ -550,6 +566,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     } else {
       setRetryScheduledNotice(false);
     }
+
+    if (isDoubleClick && fastAnswerAutoNext && chosen.isCorrect && sessionQueue.length > 1) {
+      clearFastAdvanceTimer();
+      fastAdvanceTimerRef.current = window.setTimeout(() => {
+        fastAdvanceTimerRef.current = null;
+        handleGoQuestion(currentIdx + 1);
+      }, 170);
+    }
   };
 
   const handleMcqOptionClick = (idx: number) => {
@@ -558,7 +582,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const prev = lastMcqTapRef.current;
     if (prev && prev.idx === idx && now - prev.at <= 420) {
       lastMcqTapRef.current = null;
-      handleSubmitMcq(idx);
+      handleSubmitMcq(idx, true);
       return;
     }
     lastMcqTapRef.current = { idx, at: now };
@@ -566,6 +590,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   };
 
   const handleGoQuestion = (nextIdx: number) => {
+    clearFastAdvanceTimer();
     if (sessionQueue.length === 0) return;
     const bounded = (nextIdx + sessionQueue.length) % sessionQueue.length;
     setCurrentIdx(bounded);
@@ -1681,7 +1706,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                                 disabled={mcqSubmitted}
                                 className={`mcq-option ${stateClass}`}
                                 onClick={() => handleMcqOptionClick(idx)}
-                                onDoubleClick={() => handleSubmitMcq(idx)}
+                                onDoubleClick={() => handleSubmitMcq(idx, true)}
                               >
                                 <span className="mcq-letter">{ARABIC_LETTERS[idx]}</span>
                                 <span className="mcq-text">{opt.text}</span>
@@ -1691,7 +1716,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                         </div>
 
                         <div className="composer-footer">
-                          <span className="muted-text">اختر الإجابة (أو انقر مرتين للتأكيد مباشرة)</span>
+                          <span className="muted-text">
+                            {fastAnswerAutoNext
+                              ? 'انقر مرتين على الخيار لتأكيده والانتقال تلقائياً عند الصواب'
+                              : 'اختر الإجابة (أو انقر مرتين للتأكيد مباشرة)'}
+                          </span>
                           <div className="action-btn-group">
                             {sessionQueue.length > 1 && (
                               <button

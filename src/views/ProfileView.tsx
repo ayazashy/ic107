@@ -144,6 +144,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             />
           </div>
         </div>
+
+        <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border)' }}>
+          <button
+            type="button"
+            className={`check-chip ${student.fastAnswerAutoNext ? 'checked' : ''}`}
+            style={{ width: '100%' }}
+            onClick={() =>
+              onUpdateStudent({ fastAnswerAutoNext: !student.fastAnswerAutoNext })
+            }
+            aria-pressed={student.fastAnswerAutoNext}
+          >
+            <span className="check-box">
+              {student.fastAnswerAutoNext && <IconCheck size={14} />}
+            </span>
+            <span className="check-label">
+              <strong>التقدّم السريع عند النقر المزدوج:</strong> عند النقر مرتين على الإجابة الصحيحة، ينتقل مباشرةً للسؤال التالي (وعند الخطأ يظهر التصحيح والشرح كالمعتاد).
+            </span>
+          </button>
+        </div>
       </section>
 
       <section id="goal-settings" className="card" style={{ marginBottom: '20px' }}>
